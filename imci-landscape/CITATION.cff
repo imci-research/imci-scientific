@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite this release."
+type: software
+title: "IMCI Landscape"
+authors:
+  - family-names: Merenda
+    given-names: Domenic
+    affiliation: "Institute for Mathematical and Computational Inquiry"
+version: 1.0.0
+url: "https://imci-research.org"
+abstract: "Batch-oriented stationary-point discovery and classification for real multivariate potentials."
+keywords:
+  - numerical analysis
+  - stationary points
+  - multistart methods
+  - quantum clustering

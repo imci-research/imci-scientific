@@ -1,0 +1,18 @@
+[package]
+name = "imci-landscape-python"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "Python bindings for IMCI Landscape"
+homepage = "https://imci-research.org"
+license-file = "LICENSE"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+imci-core = { path = "../crates/imci-core" }
+imci-landscape = { path = "../crates/imci-landscape" }
+pyo3 = { version = "0.23", features = ["extension-module"] }
+numpy = "0.23"

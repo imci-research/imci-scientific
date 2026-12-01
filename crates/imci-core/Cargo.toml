@@ -1,0 +1,10 @@
+[package]
+name = "imci-core"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "Shared numerical primitives and potential evaluators for IMCI"
+homepage = "https://imci-research.org"
+license-file = "../../LICENSE"
+[dependencies]
+nalgebra = "0.33"

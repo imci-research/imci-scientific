@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "crates/imci-core",
+    "crates/imci-landscape",
+    "imci-landscape",
+]
+resolver = "2"
