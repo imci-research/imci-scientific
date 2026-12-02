@@ -103,7 +103,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
-      name: pypi
+      name: pypi-cluster
       url: https://pypi.org/project/imci-cluster/
     permissions:
       id-token: write
@@ -121,7 +121,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
-      name: pypi
+      name: pypi-scientific
       url: https://pypi.org/project/imci-scientific/
     permissions:
       id-token: write
