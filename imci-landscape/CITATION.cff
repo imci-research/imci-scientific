@@ -8,6 +8,7 @@ authors:
     affiliation: "Institute for Mathematical and Computational Inquiry"
 version: 1.0.0
 url: "https://imci-research.org"
+repository-code: "https://github.com/imci-research/imci-scientific"
 abstract: "Batch-oriented stationary-point discovery and classification for real multivariate potentials."
 keywords:
   - numerical analysis

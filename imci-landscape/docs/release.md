@@ -65,4 +65,16 @@ Before publication:
    release in Zenodo and record the assigned version DOI in the citation
    metadata and release notes.
 
-Update `CITATION.cff` with the repository URL and version DOI when available.
+Update `CITATION.cff` with the version DOI when available.
+
+## Release builds
+
+The Build Landscape release workflow produces CPython 3.10–3.13 wheels
+for Linux x86-64 and AArch64 (manylinux 2.28), macOS Intel and ARM64, and
+Windows x64. It builds with Rust 1.100.1 and Maturin 1.16.0. The Linux
+x86-64 Python 3.13 job also builds and installs the source distribution.
+Every wheel is tested, checked with Twine and inspected for native imports.
+The workflow rejects additional bundled shared libraries. Inspect the
+build reports for platform-specific linkage before redistribution.
+No automatic publication is configured. Publish only the validated,
+reviewed artifacts after all release jobs succeed.
