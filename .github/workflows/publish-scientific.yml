@@ -1,0 +1,135 @@
+name: Publish Cluster and Scientific to PyPI
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: publish-scientific-1.0.0
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Download audited release artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46988917631" \
+            --jq '[.head_sha, .conclusion, .run_attempt] | @tsv' \
+            | grep -Fx $'1fcd522581c1fe5ca754a471915db1b8fef27294\tsuccess\t2'
+          gh run download 46988917631 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'cluster-release-*' --pattern 'scientific-release-1.0.0' --dir artifacts
+      - name: Verify the exact audited distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > SHA256SUMS <<'EOF'
+          deed23df751d2c1b13033694ece73c8492f44b6ab26b65f53bcf08acbf16dcda  imci_cluster-1.0.0-cp310-cp310-macosx_10_12_x86_64.whl
+          d6f0b4d56b9dfb3cd452414e95bf9e7c23b150cdf48e9bbd8d49f77b33d3bbfd  imci_cluster-1.0.0-cp310-cp310-macosx_11_0_arm64.whl
+          b9b0880ebc80dc9f7dde1cc7faa4218ab6c888dcd8d34efc389ca925023c3055  imci_cluster-1.0.0-cp310-cp310-manylinux_2_28_aarch64.whl
+          8f34c50e94add8b9fe69fca006845a9b8a2ba7a0c9756653223cb8bc17925182  imci_cluster-1.0.0-cp310-cp310-manylinux_2_28_x86_64.whl
+          27699c558c3eda783271b45f2100c1ae54dd5aae094d850212a075f0360e04eb  imci_cluster-1.0.0-cp310-cp310-win_amd64.whl
+          4d6d39925d2fe8115444b6552c12106fede11bce299807aeaf3a976a556fa9e8  imci_cluster-1.0.0-cp311-cp311-macosx_10_12_x86_64.whl
+          e489f7ce88715f3e5839d6a1825fa106bc5fe95aab6e0bc6835d86be0f8eae4c  imci_cluster-1.0.0-cp311-cp311-macosx_11_0_arm64.whl
+          6845c13daae7595ff77dcf8d7ea6abe1cb771c0f3a4f7952129d2a39cb76bf84  imci_cluster-1.0.0-cp311-cp311-manylinux_2_28_aarch64.whl
+          7bd343f0e9ca59b726aeb63f774c9e5fa9475f9755043efee711f1efb6b9000e  imci_cluster-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl
+          5997734209adc9270204095246c7d572f0c693b4f530c0f740927d1982aabdc9  imci_cluster-1.0.0-cp311-cp311-win_amd64.whl
+          cdf26c3f36dfa13a9641aaf73b1d4343b2b84e141858887530340bd8247bc0b5  imci_cluster-1.0.0-cp312-cp312-macosx_10_12_x86_64.whl
+          5b7f8c7102377d7fd71d972ff8589ed96eefa47a4c4b1f25f1ad4103794b4bc4  imci_cluster-1.0.0-cp312-cp312-macosx_11_0_arm64.whl
+          f4537635440caa0c5098ed948beffa205f37bc1f6fb6a0293c5ee7439fec2d5b  imci_cluster-1.0.0-cp312-cp312-manylinux_2_28_aarch64.whl
+          a9ed08953ecc94f5b4f07d23569359da56e62244c2a5436d861d4e872fe4150d  imci_cluster-1.0.0-cp312-cp312-manylinux_2_28_x86_64.whl
+          36761b41492e41965d61f22c0a61a927c00eb2e3a75b55ad721bd993ede25596  imci_cluster-1.0.0-cp312-cp312-win_amd64.whl
+          ed7d7d023d6336599bc935b9ed56424e57ddd0370f59128c661519716df8e0f7  imci_cluster-1.0.0-cp313-cp313-macosx_10_12_x86_64.whl
+          05d58ddd39023d99e9aac5992cc6b51298474381be2dcfa1df833b62e7bdb634  imci_cluster-1.0.0-cp313-cp313-macosx_11_0_arm64.whl
+          602f6ff1b52091182599b87a92efe4b5f5aa408b2cb8f6ffd60d21c149b4ca27  imci_cluster-1.0.0-cp313-cp313-manylinux_2_28_aarch64.whl
+          9ea29eb9dd8e03187b661c13348987b434cece885ee70140f0e2ab9d2598045d  imci_cluster-1.0.0-cp313-cp313-manylinux_2_28_x86_64.whl
+          814c50b270c34e75f84643824e01651df43d588cab1cbcbe8216fe7f3de8ee67  imci_cluster-1.0.0-cp313-cp313-win_amd64.whl
+          adf3e3c4b781c84464bb848e9f00045c9cb91cef5ac6add11aeb5b6097592cfc  imci_cluster-1.0.0.tar.gz
+          c1892f4df275dceedf5346f2fc6d1158ea2697da9364df62e349419045adc08a  imci_scientific-1.0.0-py3-none-any.whl
+          265e09033425a6e86fdaf2a99d9fa9e5f5e8c17e52cc5016a96481d83a802c2c  imci_scientific-1.0.0.tar.gz
+          EOF
+          python - <<'PY'
+          import hashlib
+          import pathlib
+          import shutil
+
+          expected = dict(line.split()[::-1] for line in pathlib.Path("SHA256SUMS").read_text().splitlines())
+          found = {}
+          for path in pathlib.Path("artifacts").rglob("*"):
+              if not path.is_file() or not path.name.endswith((".whl", ".tar.gz")):
+                  continue
+              if path.name in found:
+                  raise SystemExit(f"Duplicate distribution: {path.name}")
+              found[path.name] = path
+          if found.keys() != expected.keys():
+              raise SystemExit(f"Distribution inventory mismatch: missing={expected.keys() - found.keys()}, unexpected={found.keys() - expected.keys()}")
+          for name, path in found.items():
+              if hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]:
+                  raise SystemExit(f"Checksum mismatch: {name}")
+          for name, path in found.items():
+              target = pathlib.Path("cluster-dist" if name.startswith("imci_cluster-") else "scientific-dist")
+              target.mkdir(exist_ok=True)
+              shutil.copyfile(path, target / name)
+          print("Verified all 23 approved distributions")
+          PY
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Check distribution metadata
+        run: |
+          python -m pip install twine
+          python -m twine check --strict cluster-dist/* scientific-dist/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-cluster-distributions
+          path: cluster-dist/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-scientific-distributions
+          path: scientific-dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-cluster:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/imci-cluster/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: verified-cluster-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+
+  publish-scientific:
+    needs: [verify, publish-cluster]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/imci-scientific/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: verified-scientific-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
