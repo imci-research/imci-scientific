@@ -61,7 +61,7 @@ Before publication:
    path dependencies and license files.
 4. Check package metadata, license files and distribution contents before
    uploading. Do not label the software Apache-2.0 or OSI-approved open source.
-5. Create the `imci-landscape-v1.0.0` tag and release only after validation. Deposit the
+5. Create the `landscape-v1.0.0` tag and release only after validation. Deposit the
    release in Zenodo and record the assigned version DOI in the citation
    metadata and release notes.
 
@@ -76,5 +76,20 @@ x86-64 Python 3.13 job also builds and installs the source distribution.
 Every wheel is tested, checked with Twine and inspected for native imports.
 The workflow rejects additional bundled shared libraries. Inspect the
 build reports for platform-specific linkage before redistribution.
-No automatic publication is configured. Publish only the validated,
-reviewed artifacts after all release jobs succeed.
+Publish only the validated, reviewed artifacts after all release jobs succeed.
+
+## PyPI publication
+
+Attach the reviewed wheels and source distribution to the GitHub release.
+Record their SHA-256 checksums in
+`.github/release-manifests/landscape-<version>.sha256` at the repository root.
+The manifest must contain only the distribution files, not the checksum
+manifest itself. Review the hashes against the build reports before committing.
+
+From the Actions tab, manually run Publish Landscape to PyPI on the main
+branch with the release version (for example, 1.0.0). The verification job
+checks the published asset inventory, SHA-256 hashes and distribution metadata.
+The publishing job uses PyPI Trusted Publishing and the pypi environment to
+upload the verified files without rebuilding them. No long-lived API token is
+required. The GitHub publisher on PyPI must be configured for
+imci-research/imci-scientific, publish-landscape.yml and pypi.
