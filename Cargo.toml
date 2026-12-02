@@ -2,6 +2,8 @@
 members = [
     "crates/imci-core",
     "crates/imci-landscape",
+    "crates/imci-cluster",
     "imci-landscape",
+    "imci-cluster",
 ]
 resolver = "2"

@@ -1,0 +1,3643 @@
+{
+  "host_only": false,
+  "summary": [
+    {
+      "mode": "fused",
+      "geometry": "axis",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.220446049250313e-16,
+      "max_tangent_error": 2.220446049250313e-16
+    },
+    {
+      "mode": "fused",
+      "geometry": "rotated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.1457672107282823e-16,
+      "max_tangent_error": 1.4901161193847656e-08
+    },
+    {
+      "mode": "fused",
+      "geometry": "translated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.1457672103552332e-16,
+      "max_tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "mode": "matrix",
+      "geometry": "axis",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.220446049250313e-16,
+      "max_tangent_error": 4.440892098500626e-16
+    },
+    {
+      "mode": "matrix",
+      "geometry": "rotated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 5.551115123125783e-16,
+      "max_tangent_error": 4.1723251342773435e-08
+    },
+    {
+      "mode": "matrix",
+      "geometry": "translated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.220446049250313e-16,
+      "max_tangent_error": 4.440892098500626e-16
+    },
+    {
+      "mode": "rust",
+      "geometry": "axis",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.220446049250313e-16,
+      "max_tangent_error": 2.220446049250313e-16
+    },
+    {
+      "mode": "rust",
+      "geometry": "rotated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.728523299207018e-16,
+      "max_tangent_error": 1.4901161193847656e-08
+    },
+    {
+      "mode": "rust",
+      "geometry": "translated",
+      "probes": 36,
+      "nonfinite": 0,
+      "max_scaled_error": 2.220446049250313e-16,
+      "max_tangent_error": 2.220446049250313e-16
+    }
+  ],
+  "rows": [
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 1.3323779994493645e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 1.3323779994493645e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.4399999999999997e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.4399999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 6.938893903907228e-17,
+      "tangent_error": 6.938893903907228e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 6.938893903907228e-17,
+      "tangent_error": 6.938893903907228e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 6.938893903907228e-17,
+      "tangent_error": 6.938893903907228e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 8.326672684688674e-17,
+      "tangent_error": 8.326672684688674e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 6.938893903907228e-18,
+      "tangent_error": 6.938893903907228e-18
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 6.938893903907228e-18,
+      "tangent_error": 6.938893903907228e-18
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 4.85722573273506e-17,
+      "tangent_error": 4.85722573273506e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        10000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -1.25,
+        100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        100000000.0
+      ],
+      "max_scaled_error": 6.245004513516506e-17,
+      "tangent_error": 6.245004513516506e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        0.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        10000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.37,
+        100000000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        10000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "axis",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        2.0,
+        100000000.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 5.551115123125783e-16,
+      "tangent_error": 5.773159728050814e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.364216481122639e-16,
+      "tangent_error": 2.1827872842550277e-12
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.4901161245750252e-16,
+      "tangent_error": 4.1723251342773435e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 8.881784197001253e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 2.1457672107282823e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 1.490116115579471e-16,
+      "tangent_error": 2.384185791015625e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 2.2206299990822743e-16,
+      "tangent_error": 6.217248937900876e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 1.3643443700108013e-16,
+      "tangent_error": 2.1827872842550277e-12
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.4901160995181967e-16,
+      "tangent_error": 2.384185791015625e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.8190500207150584e-16,
+      "tangent_error": 7.275957614183428e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 6.661338147750939e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 3.3306690738754695e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 2.1457672107282823e-16,
+      "tangent_error": 2.9103830456733705e-12
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 1.3643443700108013e-16,
+      "tangent_error": 2.1827872842550277e-12
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 3.3306690738754695e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.8190500207150584e-16,
+      "tangent_error": 7.275957614183428e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.554312234475219e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.2212453270876723e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 2.728523299207018e-16,
+      "tangent_error": 4.365574568510055e-12
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 1.1103149995411371e-16,
+      "tangent_error": 1.3322676295501878e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 1.8187469240438683e-16,
+      "tangent_error": 7.275957614183428e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 8.326672684688674e-17,
+      "tangent_error": 6.66133814775094e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.8626451462354098e-16,
+      "tangent_error": 8.940696716308593e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 3.8857805861880476e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 1.1368564432183457e-16,
+      "tangent_error": 5.456968210637569e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.8626451472756703e-16,
+      "tangent_error": 2.9802322387695306e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 8.326672684688674e-17,
+      "tangent_error": 9.99200722162641e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 1.4901161121232742e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.554312234475219e-16
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 8.940696716308593e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.2204460492503132e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.1368500941405647e-16,
+      "tangent_error": 5.456968210637569e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.2417634363709164e-16,
+      "tangent_error": 5.960464477539063e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 4.163336342344337e-17,
+      "tangent_error": 3.33066907387547e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 1.1368564432183457e-16,
+      "tangent_error": 5.456968210637569e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.241763435138015e-16,
+      "tangent_error": 5.960464477539063e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 3.469446951953614e-17,
+      "tangent_error": 3.191891195797325e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 1.4901161121232742e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 1.4901161193847656e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.2204460492503132e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.5158678425516234e-16,
+      "tangent_error": 7.275957614183426e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.273559366969494e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 2.48352687027603e-16,
+      "tangent_error": 1.1920928955078126e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 7.771561172376095e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 1.4901161121232742e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 8.881784197001253e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 1.136952362838817e-16,
+      "tangent_error": 5.456968210637569e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 1.4901161193847656e-08
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.2417634482816588e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 2.0816681711721684e-18
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 1.136860130895417e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.8626451478798702e-16,
+      "tangent_error": 7.450580596923828e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 6.938893903907228e-18,
+      "tangent_error": 4.163336342344337e-18
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 1.1368817792756339e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 1.2417634302182468e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.2417634102416546e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.1367887609904908e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.2417634482816588e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 2.0816681711721685e-17,
+      "tangent_error": 1.2490009027033013e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 1.136860130895417e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 4.163336342344337e-17,
+      "tangent_error": 2.498001805406602e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 1.51579273615044e-16,
+      "tangent_error": 3.637978807091713e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 1.2417634302182468e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 3.3306690738754695e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 1.2417634102416546e-16,
+      "tangent_error": 2.9802322387695314e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -0.75,
+        -1.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -8000.75,
+        5999.0
+      ],
+      "max_scaled_error": 1.1367887609904908e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -80000000.75,
+        59999999.0
+      ],
+      "max_scaled_error": 1.862645136185721e-16,
+      "tangent_error": 4.470348358154297e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.0,
+        0.0
+      ],
+      "max_scaled_error": 2.0816681711721685e-17,
+      "tangent_error": 2.0816681711721688e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -8000.0,
+        6000.0
+      ],
+      "max_scaled_error": 1.136860130895417e-16,
+      "tangent_error": 2.7284841053187846e-13
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -80000000.0,
+        60000000.0
+      ],
+      "max_scaled_error": 1.8626451478798702e-16,
+      "tangent_error": 1.4901161193847653e-09
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        0.222,
+        0.296
+      ],
+      "max_scaled_error": 3.469446951953614e-17,
+      "tangent_error": 2.0816681711721685e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -7999.778,
+        6000.295999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -79999999.778,
+        60000000.296
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        1.2,
+        1.6
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 3.3306690738754695e-17
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -7998.8,
+        6001.599999999999
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "rotated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        -79999998.8,
+        60000001.6
+      ],
+      "max_scaled_error": 2.4835268204833093e-16,
+      "tangent_error": 5.960464477539063e-09
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.3323779994493645e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.3323779994493645e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.4399999999999997e-16,
+      "tangent_error": 4.440892098500626e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.1457672103552332e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 1.44e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.4399999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 2.220446049250313e-16,
+      "tangent_error": 2.220446049250313e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 0.3,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.7881393432617185e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 2.7755575615628914e-17,
+      "tangent_error": 2.7755575615628914e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 8.326672684688674e-17,
+      "tangent_error": 8.326672684688674e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 1.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999997e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "matrix",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 1.1102230246251565e-16,
+      "tangent_error": 1.1102230246251565e-16
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 6.938893903907228e-18,
+      "tangent_error": 6.938893903907228e-18
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 6.938893903907228e-18,
+      "tangent_error": 6.938893903907228e-18
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 4.85722573273506e-17,
+      "tangent_error": 4.85722573273506e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 4.163336342344337e-17,
+      "tangent_error": 4.163336342344337e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "fused",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        -99990000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        99999998.75,
+        0.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 5.551115123125783e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.0,
+        0.0
+      ],
+      "max_scaled_error": 6.245004513516506e-17,
+      "tangent_error": 6.245004513516506e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -100000000.0
+      ],
+      "max_scaled_error": 1.3877787807814457e-17,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        -99990000.0
+      ],
+      "max_scaled_error": 1.490116109182379e-16,
+      "tangent_error": 1.3877787807814457e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000000.37,
+        0.0
+      ],
+      "max_scaled_error": 4.163336342344337e-17,
+      "tangent_error": 4.163336342344337e-17
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -100000000.0
+      ],
+      "max_scaled_error": 5.551115123125783e-17,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        -99990000.0
+      ],
+      "max_scaled_error": 0.0,
+      "tangent_error": 0.0
+    },
+    {
+      "geometry": "translated",
+      "mode": "rust",
+      "sigma": 2.0,
+      "query": [
+        100000002.0,
+        0.0
+      ],
+      "max_scaled_error": 1.9999999999999992e-16,
+      "tangent_error": 0.0
+    }
+  ]
+}

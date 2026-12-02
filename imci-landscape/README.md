@@ -6,7 +6,7 @@ quantum potentials, with parallel gradient-root searches and aggregation.
 
 ## Installation
 
-CPython 3.10–3.13 is supported. After publication to PyPI:
+Requires CPython 3.10–3.13:
 
 ```sh
 python -m pip install imci-landscape

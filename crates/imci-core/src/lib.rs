@@ -1,6 +1,7 @@
 //! Native potential evaluation and differentiation.
 use nalgebra::{DMatrix, DVector};
 mod expression;
+pub mod gaussian;
 mod quantum;
 pub use expression::{Expression, Instruction};
 pub use quantum::QuantumPotential;

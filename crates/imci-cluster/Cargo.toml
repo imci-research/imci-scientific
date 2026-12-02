@@ -1,0 +1,13 @@
+[package]
+name = "imci-cluster"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "Quantum-inspired clustering algorithms"
+homepage = "https://imci-research.org"
+license-file = "../../LICENSE"
+
+[dependencies]
+imci-core = { path = "../imci-core" }
+nalgebra = "0.33"
+rayon = "1.10"

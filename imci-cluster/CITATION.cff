@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it."
+type: software
+title: "IMCI Cluster"
+authors:
+  - family-names: Merenda
+    given-names: Domenic
+    affiliation: Institute for Mathematical and Computational Inquiry
+version: 1.0.0
+url: "https://imci-research.org"
+repository-code: "https://github.com/imci-research/imci-scientific"
+abstract: "Quantum-inspired clustering and Gaussian quantum potential analysis."

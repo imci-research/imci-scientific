@@ -13,7 +13,7 @@ From the repository root, create a virtual environment using Python:
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e "./imci-landscape[dev,benchmark]"
+python -m pip install -e "./imci-landscape[dev,benchmark]" -e "./imci-cluster[dev,benchmark]"
 ```
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` instead.
@@ -24,7 +24,7 @@ With [uv](https://docs.astral.sh/uv/), the equivalent setup is:
 ```sh
 uv venv --python 3.13 .venv
 source .venv/bin/activate
-uv pip install -e "./imci-landscape[dev,benchmark]"
+uv pip install -e "./imci-landscape[dev,benchmark]" -e "./imci-cluster[dev,benchmark]"
 ```
 
 On Windows, use the PowerShell activation command above. Runtime and optional
@@ -35,12 +35,19 @@ dependencies are declared in the package's `pyproject.toml`.
 From the workspace root:
 
 ```sh
-cargo test --locked -p imci-core -p imci-landscape
+cargo test --locked -p imci-core -p imci-landscape -p imci-cluster
 cargo fmt --all -- --check
 cd imci-landscape
 maturin develop --release --locked
 python -m pytest -q -rs
+cd ../imci-cluster
+maturin develop --release --locked
+python -m pytest -q -rs
 ```
+
+Cluster CUDA tests require a compatible NVIDIA device and the `cuda12`
+extra. On CPU-only hosts, select `-k "not test_gpu_"` to run CPU tests
+without CUDA skips.
 
 Use `uvx ruff format imci-landscape/python imci-landscape/tests imci-landscape/benchmarks`
 from the workspace root to format Python files. Use `cargo fmt --all` for Rust.
