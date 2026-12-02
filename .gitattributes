@@ -1,0 +1,3 @@
+# Exclude third-party licensing documents from language statistics.
+**/RUST_STANDARD_LIBRARY_NOTICES.html linguist-documentation=true
+**/THIRD_PARTY_NOTICES.txt linguist-documentation=true
