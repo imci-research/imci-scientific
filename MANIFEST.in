@@ -1,0 +1,10 @@
+include README.md LICENSE pyproject.toml MANIFEST.in
+prune crates
+prune imci-landscape
+prune imci-cluster
+prune .github
+prune target
+prune dist
+prune cluster-artifacts
+prune .venv
+exclude Cargo.toml Cargo.lock CONTRIBUTING.md .gitignore

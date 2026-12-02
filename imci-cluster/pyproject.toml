@@ -1,0 +1,34 @@
+[build-system]
+requires = ["maturin>=1.9.3,<2"]
+build-backend = "maturin"
+
+[project]
+name = "imci-cluster"
+version = "1.0.0"
+authors = [{name = "Domenic Merenda"}]
+description = "Quantum-inspired clustering and potential analysis"
+readme = "README.md"
+license = "LicenseRef-BNA-1.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "RUST_STANDARD_LIBRARY_NOTICES.html"]
+requires-python = ">=3.10,<3.14"
+dependencies = ["numpy>=1.26"]
+classifiers = ["Development Status :: 5 - Production/Stable", "Programming Language :: Rust", "Topic :: Scientific/Engineering :: Mathematics", "Topic :: Scientific/Engineering :: Information Analysis"]
+
+[project.urls]
+Homepage = "https://imci-research.org"
+Repository = "https://github.com/imci-research/imci-scientific"
+Issues = "https://github.com/imci-research/imci-scientific/issues"
+
+[project.optional-dependencies]
+dev = ["maturin>=1.9.3,<2", "pytest>=8", "scikit-learn>=1.4"]
+benchmark = ["scipy>=1.12", "numba", "scikit-learn", "threadpoolctl"]
+cuda12 = ["cupy-cuda12x[ctk]>=14.2,<15; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "imci.cluster._native"
+python-packages = ["imci"]
+exclude = [{path = "benchmarks/results/*.json", format = "sdist"}]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
