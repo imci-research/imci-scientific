@@ -175,3 +175,74 @@ def test_mixed_sparse_refinement_indices(cuda):
     np.testing.assert_array_equal(dst, expected.indices)
     np.testing.assert_array_equal(costs, expected.costs)
     assert lower == float(((x-c[[53,7,31,19]])**2).sum())
+
+
+@pytest.mark.parametrize("dim", [1, 17, 128, 513])
+@pytest.mark.parametrize("width", [1, 8, 16])
+def test_fused_candidates(cuda, dim, width):
+    rng = np.random.default_rng(dim)
+    x = rng.normal(size=(23, dim))
+    c = rng.normal(size=(257, dim))
+    old = np.arange(len(x)) % len(c)
+    args = (x, c, old)
+    fp64 = build_candidates(*args, candidate_count=width, backend="cuda", tile_pairs=771)
+    fused = build_candidates(*args, candidate_count=width, backend="cuda_fused", tile_pairs=771)
+    for field in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(fp64, field), getattr(fused, field))
+
+
+def test_fused_no_fallback(cuda):
+    from imci.assign._cuda import CudaVectorCosts
+
+    c = np.arange(257, dtype=float)[:, None]*10
+    x = np.array([[530.25], [70.5], [310.75], [190.125]])
+    old = np.array([3, 60, 2, 48])
+    a = np.array([0, 3, 1, 2])
+    p = np.linspace(-1, 1, len(c))
+    ref = CudaVectorCosts(x, c, old, a, 0, 514)
+    fused = CudaVectorCosts(x, c, old, a, 0, 514, precision="fused")
+    def unexpected_fallback(*args):
+        pytest.fail("unexpected selection fallback")
+    fused._mixed_tile = unexpected_fallback
+    expected = ref.scan(3, p, 0.75)
+    actual = fused.scan(3, p, 0.75)
+    for left, right in zip(expected[:3], actual[:3]):
+        np.testing.assert_array_equal(left, right)
+    assert expected[3] == actual[3]
+
+
+@pytest.mark.parametrize("k,width,offset", [(257, 3, 1e7), (257, 17, 0.0), (4097, 3, 0.0)])
+def test_fused_fallback(cuda, k, width, offset):
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(4, 17))+offset
+    c = rng.normal(size=(k, 17))+offset
+    old = np.arange(4)
+    ref = build_candidates(x, c, old, candidate_count=width, backend="cuda")
+    fused = build_candidates(x, c, old, candidate_count=width, backend="cuda_fused")
+    for field in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(ref, field), getattr(fused, field))
+
+
+@pytest.mark.parametrize("ties", [12, 150])
+def test_fused_ties(cuda, ties):
+    c = np.arange(257, dtype=float)[:, None]
+    c[:ties] = 0.0
+    ref = build_candidates([[0.]], c, [256], candidate_count=3, backend="cuda")
+    fused = build_candidates([[0.]], c, [256], candidate_count=3, backend="cuda_fused")
+    for field in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(ref, field), getattr(fused, field))
+
+
+def test_fused_assignment(cuda):
+    rng = np.random.default_rng(33)
+    x = rng.normal(size=(128, 17))
+    c = rng.normal(size=(32, 17))
+    old = np.arange(len(x)) % len(c)
+    a = rng.integers(1, 6, len(x))
+    args = (x, c, old, a, [4]*32, 96)
+    ref = solve_vectors(*args, candidate_count=3, backend="cuda")
+    fused = solve_vectors(*args, candidate_count=3, backend="cuda_fused")
+    np.testing.assert_array_equal(ref.labels, fused.labels)
+    assert ref.objective == fused.objective
+    assert ref.lower_bound == fused.lower_bound
+    assert fused.migration == a[fused.labels != old].sum() <= 96

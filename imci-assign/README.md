@@ -87,6 +87,13 @@ Ambiguous or out-of-range tiles use the FP64 path. The screen assumes
 IEEE arithmetic and is not an interval certificate. The FP64 backend
 remains the default CUDA reference.
 
+The experimental `backend="cuda_fused"` uses the same FP32 distance screen,
+followed by a row-block kernel for cutoff selection, candidate compaction,
+FP64 refinement and final top-k selection. It supports up to 4,096 centers
+and 16 nearest candidates in the fused path. Candidate sets above the
+workspace limit or other unsupported tiles use the existing mixed or FP64
+path; candidates are never truncated to fit the workspace.
+
 ## Methods and scope
 
 The native backend uses cost-scaling push–relabel with global dual-potential

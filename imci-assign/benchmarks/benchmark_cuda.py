@@ -36,13 +36,15 @@ def main():
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--cpu-full", action="store_true")
     parser.add_argument("--mixed", action="store_true")
+    parser.add_argument("--fused", action="store_true")
     parser.add_argument("--full-agreement", action="store_true")
+    parser.add_argument("--warmups", type=int, default=2)
     parser.add_argument("--faiss", action="store_true")
     parser.add_argument("--cuvs", action="store_true")
     parser.add_argument("--output", default="cuda-benchmark.json")
     args = parser.parse_args()
     n, k, dim, width = args.n, args.k, args.dim, args.width
-    if not (n > 0 and k > 0 and dim > 0 and 1 <= width <= k and args.repeats > 0):
+    if not (n > 0 and k > 0 and dim > 0 and 1 <= width <= k and args.repeats > 0 and args.warmups >= 0):
         parser.error("invalid dimensions or repeat count")
     rng = np.random.default_rng(42)
     c = rng.standard_normal((k, dim), dtype=np.float32)
@@ -65,7 +67,7 @@ def main():
             runtime=cp.cuda.runtime.runtimeGetVersion(), cupy=cp.__version__,
             numpy=np.__version__, platform=platform.platform(),
             n=n, k=k, dim=dim, width=width, tile_pairs=args.tile_pairs,
-            seed=42, repeats=args.repeats, workers=args.workers,
+            seed=42, repeats=args.repeats, workers=args.workers, warmups=args.warmups,
         )
         def gpu_scan(xx, oo, backend="cuda"):
             return build_candidates(
@@ -73,37 +75,33 @@ def main():
                 device=args.device, tile_pairs=args.tile_pairs,
             )
 
-        # Separate compilation and context initialization from timed repeats.
-        gpu_scan(x[:min(n, 32)], old[:min(n, 32)])
-        for _ in range(args.repeats):
-            t = perf_counter()
-            graph = gpu_scan(x, old)
-            cp.cuda.Device(args.device).synchronize()
-            elapsed = perf_counter()-t
-            actual = nearest(graph, sample, width)
-            assert recall(expected, actual) == 1.0
-            edges = int(graph.indptr[sample])
-            np.testing.assert_array_equal(ref.indptr, graph.indptr[:sample+1])
-            np.testing.assert_array_equal(ref.indices, graph.indices[:edges])
-            np.testing.assert_allclose(ref.costs, graph.costs[:edges], rtol=2e-13)
-            results.append(dict(method="imci_cuda_fp64", seconds=elapsed,
-                                edges=graph.edges, recall_at_width=1.0))
+        # Warm up on the same tile shape as the measured scans.
+        warm_n = min(n, max(1, args.tile_pairs//k))
+        methods = [("cuda", "imci_cuda_fp64")]
         if args.mixed:
-            baseline = graph if args.full_agreement else None
-            gpu_scan(x[:min(n, 32)], old[:min(n, 32)], "cuda_mixed")
+            methods.append(("cuda_mixed", "imci_cuda_mixed"))
+        if args.fused:
+            methods.append(("cuda_fused", "imci_cuda_fused"))
+        baseline = None
+        for backend, method in methods:
+            for _ in range(args.warmups):
+                gpu_scan(x[:warm_n], old[:warm_n], backend)
+            cp.cuda.Device(args.device).synchronize()
             for _ in range(args.repeats):
                 t = perf_counter()
-                graph = gpu_scan(x, old, "cuda_mixed")
+                graph = gpu_scan(x, old, backend)
                 cp.cuda.Device(args.device).synchronize()
                 elapsed = perf_counter()-t
                 edges = int(graph.indptr[sample])
                 np.testing.assert_array_equal(ref.indptr, graph.indptr[:sample+1])
                 np.testing.assert_array_equal(ref.indices, graph.indices[:edges])
                 np.testing.assert_allclose(ref.costs, graph.costs[:edges], rtol=2e-13)
-                if baseline is not None:
+                if backend == "cuda" and args.full_agreement and baseline is None:
+                    baseline = graph
+                elif baseline is not None:
                     for field in ("indptr", "indices", "costs"):
                         np.testing.assert_array_equal(getattr(baseline, field), getattr(graph, field))
-                results.append(dict(method="imci_cuda_mixed", seconds=elapsed,
+                results.append(dict(method=method, seconds=elapsed,
                                     edges=graph.edges, recall_at_width=1.0,
                                     full_agreement=baseline is not None))
         if args.cpu_full:
