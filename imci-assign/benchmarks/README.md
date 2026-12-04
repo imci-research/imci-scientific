@@ -33,7 +33,7 @@ assignment fixture also measures end-to-end optimization.
 
 ## CUDA
 
-`cuda.py` measures FP64 candidate generation, including host-to-device input
+`benchmark_cuda.py` measures FP64 candidate generation, including host-to-device input
 conversion and CSR output. It excludes initial kernel compilation and uses
 an independent CPU reference on the first 2,048 queries. Optional
 `--cpu-full` measures complete CPU scans; `--faiss` and `--cuvs` compare
@@ -44,6 +44,6 @@ these as different workloads, not like-for-like end-to-end speedups.
 The script also checks feasibility of a small GPU-assisted assignment.
 
 ```sh
-python benchmarks/cuda.py --cpu-full --output cuda-100k.json
-python benchmarks/cuda.py --n 1000000 --k 4096 --dim 128 --output cuda-1m.json
+python benchmarks/benchmark_cuda.py --cpu-full --output cuda-100k.json
+python benchmarks/benchmark_cuda.py --n 1000000 --k 4096 --dim 128 --output cuda-1m.json
 ```
