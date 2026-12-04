@@ -140,7 +140,8 @@ def solve_vectors(
         or not 0 <= budget <= 2**53
     ):
         raise ValueError("invalid vector assignment controls")
-    graph, lower = _scan(model, width, np.zeros(k), 0.0)
+    workers = _workers(workers)
+    graph, lower = _scan(model, width, np.zeros(k), 0.0, workers)
     best = None
     work = solves = 0
     status = "round_limit"
@@ -156,7 +157,7 @@ def solve_vectors(
             best = result
 
         candidate, row_bound = _scan(
-            model, width, result.dual_potential, result.multiplier, _workers(workers),
+            model, width, result.dual_potential, result.multiplier, workers,
         )
         bound = float(
             row_bound + result.dual_potential @ cap - result.multiplier*budget
