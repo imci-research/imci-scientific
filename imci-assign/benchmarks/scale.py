@@ -26,19 +26,27 @@ def main():
     parser.add_argument("--require-progress", action="store_true")
     parser.add_argument("--work-limit", type=int, default=300_000_000)
     parser.add_argument("--gap-target", type=float, default=None)
+    parser.add_argument("--recover-cycles", action="store_true")
+    parser.add_argument("--recovery-only", action="store_true")
     args = parser.parse_args()
     modes = [(False, None), (True, None)]
     if args.gap_target is not None:
         modes.append((True, args.gap_target))
+    modes = [(warm, target, False) for warm, target in modes]
+    if args.recover_cycles or args.recovery_only:
+        modes.append((True, args.gap_target, True))
+    if args.recovery_only:
+        modes = [(True, args.gap_target, False), (True, args.gap_target, True)]
     rows = []
     for n, k, degree in [(1024, 64, 5), (16384, 256, 5), (100000, 1024, 5)]:
         ptr, dst, d, old, a, cap = instance(n, k, degree, 42)
         budget = int(a.sum() // 5)
-        for warm, target in modes:
+        for warm, target, recovery in modes:
             t = perf_counter()
             result = solve_sparse(
                 ptr, dst, d, old, a, cap, budget, bisections=16,
                 work_limit=args.work_limit, warm_prices=warm, gap_target=target,
+                recover_cycles=recovery,
             )
             elapsed = perf_counter() - t
             assert np.array_equal(np.bincount(result.labels, minlength=k), cap)
@@ -53,6 +61,7 @@ def main():
                 assert target is not None and gap <= target
             row = dict(
                 n=n, k=k, edges=len(dst), warm_prices=warm, gap_target=target,
+                recover_cycles=recovery,
                 seconds=elapsed, objective=result.objective,
                 lower_bound=result.lower_bound, migration=result.migration,
                 budget=budget, gap=gap, status=result.status, work=result.work,

@@ -190,3 +190,68 @@ def test_gap_target_reference(seed):
     assert np.array_equal(np.bincount(r.labels, minlength=3), [2, 2, 2])
     if r.status == "gap_target":
         assert r.normalized_gap <= 0.05
+
+
+def test_recover_disjoint_cycles():
+    from imci.assign._native import recover_cycles
+
+    incumbent = [0, 1, 2, 3]
+    proposed = [1, 0, 3, 2]
+    result = recover_cycles(
+        incumbent, proposed, incumbent, [1]*4, [-10., -10., -3., -3.], 4, 2,
+    )
+    assert result == [1, 0, 2, 3]
+
+
+def test_recovery_releases_budget():
+    from imci.assign._native import recover_cycles
+
+    incumbent = [1, 0, 2, 3]
+    proposed = [0, 1, 3, 2]
+    result = recover_cycles(
+        incumbent, proposed, [0, 1, 2, 3], [1]*4, [-1., -1., -10., -10.], 4, 2,
+    )
+    assert result == proposed
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_recovery_random_cycles(seed):
+    from imci.assign._native import recover_cycles
+
+    rng = np.random.default_rng(seed)
+    n, k = 150, 17
+    old = np.arange(n) % k
+    incumbent = rng.permutation(old)
+    proposed = rng.permutation(old)
+    weights = rng.integers(0, 10, n)
+    delta = rng.normal(size=n)
+    budget = int(weights[incumbent != old].sum())
+    result = np.asarray(recover_cycles(
+        incumbent.tolist(), proposed.tolist(), old.tolist(),
+        weights.tolist(), delta.tolist(), k, budget,
+    ))
+    assert np.array_equal(np.bincount(result, minlength=k), np.bincount(old, minlength=k))
+    assert np.all((result == incumbent) | (result == proposed))
+    assert weights[result != old].sum() <= budget
+    assert delta[result != incumbent].sum() <= 1e-12
+
+
+def test_recovery_rejects_unbalanced():
+    from imci.assign._native import recover_cycles
+
+    with pytest.raises(ValueError, match="occupancies"):
+        recover_cycles([0, 1], [1, 1], [0, 1], [1, 1], [-1., -1.], 2, 2)
+
+
+def test_sparse_cycle_recovery():
+    from imci.assign import solve_sparse
+
+    ptr = [0, 2, 4, 6, 8]
+    dst = [0, 1, 0, 1, 2, 3, 2, 3]
+    costs = [10., 0., 0., 10., 10., 0., 0., 10.]
+    args = (ptr, dst, costs, [0, 1, 2, 3], [1]*4, [1]*4, 2)
+    result = solve_sparse(*args, recover_cycles=True, bisections=12)
+    assert result.objective == 20.0
+    assert result.migration == 2
+    assert result.lower_bound <= result.objective + 1e-8
+    assert np.array_equal(np.bincount(result.labels, minlength=4), [1]*4)

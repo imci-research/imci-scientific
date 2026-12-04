@@ -105,7 +105,11 @@ The budget-constrained solver returns a feasible incumbent and a numerical
 lower bound on the supplied graph. Integer-rounded penalized costs are used
 in the native solver; bounds use the original floating-point costs. Bounds
 are not interval certificates. Budget-constrained integer optimality is
-not guaranteed. Negative finite assignment costs are supported.
+not guaranteed. The optional `recover_cycles=True` heuristic decomposes
+the difference between a feasible incumbent and an over-budget penalized
+assignment into capacity-preserving cycles. Improving cycles are selected
+within the available migration budget; the numerical lower bound is
+unchanged by recovery. Recovery is not an exact knapsack solver. Negative finite assignment costs are supported.
 
 The work limit counts native optimization operations, including interrupted
 solves, but not graph construction or cost updates. An interrupted solve
