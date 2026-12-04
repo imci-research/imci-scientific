@@ -1,7 +1,6 @@
 """CUDA row-block selection and refinement."""
 
 SOURCE = r"""
-#include <math.h>
 #define BLOCK 256
 #define WARPS 8
 #define CAP 128
@@ -18,6 +17,7 @@ void fused_select(
     long long first, long long k, long long dim, int width, double multiplier,
     long long* out_index, double* out_cost, double* out_min, int* status
 ) {
+    const double inf = __longlong_as_double(0x7ff0000000000000LL);
     const int t = threadIdx.x, lane = t & 31, warp = t / 32;
     const long long row = blockIdx.x, i = first + row;
     const int hist = (int)old[i];
@@ -29,7 +29,7 @@ void fused_select(
     __shared__ double costs[CAP], refined[CAP];
     if (t == 0) {
         invalid = count = status[row] = 0;
-        cutoff = -INFINITY;
+        cutoff = -inf;
         cutoff_id = -1;
     }
     __syncthreads();
@@ -64,7 +64,7 @@ void fused_select(
     }
     // Successive block minima determine the kth score without a full sort.
     for (int rank = 0; rank < width; ++rank) {
-        double prev = cutoff, best = INFINITY;
+        double prev = cutoff, best = inf;
         int prev_id = cutoff_id, id = 2147483647;
         for (int j = t; j < k; j += BLOCK) {
             double s = scores[j];
@@ -81,7 +81,7 @@ void fused_select(
         if (lane == 0) { vals[warp] = best; ids[warp] = id; }
         __syncthreads();
         if (t == 0) {
-            best = INFINITY;
+            best = inf;
             id = 2147483647;
             for (int w = 0; w < WARPS; ++w)
                 if (less_pair(vals[w], ids[w], best, id)) {
@@ -145,7 +145,7 @@ void fused_select(
             out_index[offset+rank] = candidate[best];
             out_cost[offset+rank] = costs[best];
             if (rank == 0) out_min[row] = refined[best];
-            refined[best] = INFINITY;
+            refined[best] = inf;
         }
     }
 }

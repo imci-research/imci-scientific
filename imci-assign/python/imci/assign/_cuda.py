@@ -132,7 +132,7 @@ class CudaVectorCosts:
                     if precision == "fused":
                         from ._fused import SOURCE
                         self.fused = cp.RawKernel(
-                            SOURCE, "fused_select", options=("--fmad=false", "--ftz=false"),
+                            SOURCE, "fused_select", options=("--fmad=false",),
                         )
 
     def _fp64_tile(self, first, last, width, p, multiplier):
