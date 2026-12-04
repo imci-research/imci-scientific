@@ -110,3 +110,17 @@ edges per row, including the historical edge. They test the assignment
 solver, not vector distance generation. These runs are diagnostic: a
 feasible work-limited result may have an unmet quality target. No CP-SAT
 comparison is attempted at these scales in this benchmark.
+
+
+### Sparse graph expansion
+
+`compare_csr.py` compares the native sorted-row union against the former
+NumPy global sort on two nine-edge-per-row graphs. Four destinations
+differ between their rows; duplicate edges preserve the first graph's
+cost. All CSR arrays must agree exactly. Timings include output allocation
+but exclude input construction. Three alternating-order repetitions are
+used by default.
+
+```sh
+python benchmarks/compare_csr.py --rows 100000 1000000 --output csr.json
+```

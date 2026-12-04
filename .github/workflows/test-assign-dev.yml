@@ -36,6 +36,10 @@ jobs:
         if: success() || failure()
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/compare_transport.py --output transport.csv
+      - name: Sparse graph union comparison
+        if: success() || failure()
+        working-directory: imci-assign
+        run: .venv/bin/python benchmarks/compare_csr.py --output csr.json
       - name: Vector candidate benchmarks
         if: success() || failure()
         working-directory: imci-assign
@@ -48,6 +52,7 @@ jobs:
             imci-assign/benchmark.csv
             imci-assign/transport.csv
             imci-assign/recovery.csv
+            imci-assign/csr.json
             imci-assign/vectors.csv
           if-no-files-found: error
   budgeted-validation:
