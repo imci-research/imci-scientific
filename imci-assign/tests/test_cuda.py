@@ -94,3 +94,62 @@ def test_cuda_overflow(cuda):
     with pytest.raises(ValueError, match="overflow"):
         build_candidates([[1e200]], [[-1e200]], [0], candidate_count=1,
                          backend="cuda", tile_pairs=1)
+
+
+@pytest.mark.parametrize("dim", [1, 17, 32, 65, 128, 513])
+@pytest.mark.parametrize("offset", [0.0, 1e7])
+def test_mixed_candidates(cuda, dim, offset):
+    rng = np.random.default_rng(dim)
+    x = rng.normal(size=(13, dim))+offset
+    c = rng.normal(size=(53, dim))+offset
+    old = np.arange(len(x)) % len(c)
+    args = (x, c, old)
+    fp64 = build_candidates(*args, candidate_count=3, backend="cuda", tile_pairs=159)
+    mixed = build_candidates(*args, candidate_count=3, backend="cuda_mixed", tile_pairs=159)
+    np.testing.assert_array_equal(fp64.indptr, mixed.indptr)
+    np.testing.assert_array_equal(fp64.indices, mixed.indices)
+    np.testing.assert_array_equal(fp64.costs, mixed.costs)
+
+
+@pytest.mark.parametrize("scale", [1e-25, 1.0, 1e12, 1e18])
+def test_mixed_reduced_costs(cuda, scale):
+    from imci.assign._cuda import CudaVectorCosts
+
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(19, 67))*scale
+    c = rng.normal(size=(79, 67))*scale
+    old = np.arange(len(x)) % len(c)
+    a = rng.integers(0, 9, len(x))
+    p = rng.normal(size=len(c))*scale**2
+    fp64 = CudaVectorCosts(x, c, old, a, 0, 237)
+    mixed = CudaVectorCosts(x, c, old, a, 0, 237, precision="mixed")
+    expected = fp64.scan(4, p, scale**2)
+    actual = mixed.scan(4, p, scale**2)
+    for left, right in zip(expected[:3], actual[:3]):
+        np.testing.assert_array_equal(left, right)
+    assert expected[3] == actual[3]
+
+
+def test_mixed_cutoff_ties(cuda):
+    c = np.arange(60, dtype=float)[:, None]
+    c[:15] = 1.0
+    args = ([[0.]], c, [59])
+    fp64 = build_candidates(*args, candidate_count=2, backend="cuda")
+    mixed = build_candidates(*args, candidate_count=2, backend="cuda_mixed")
+    np.testing.assert_array_equal(fp64.indices, mixed.indices)
+    np.testing.assert_array_equal(fp64.costs, mixed.costs)
+
+
+def test_mixed_assignment(cuda):
+    rng = np.random.default_rng(12)
+    x = rng.normal(size=(96, 17))
+    c = rng.normal(size=(24, 17))
+    old = np.arange(len(x)) % len(c)
+    a = rng.integers(1, 6, len(x))
+    args = (x, c, old, a, [4]*24, 64)
+    fp64 = solve_vectors(*args, candidate_count=3, backend="cuda")
+    mixed = solve_vectors(*args, candidate_count=3, backend="cuda_mixed")
+    np.testing.assert_array_equal(fp64.labels, mixed.labels)
+    assert fp64.objective == mixed.objective
+    assert fp64.lower_bound == mixed.lower_bound
+    assert mixed.migration == a[mixed.labels != old].sum() <= 64

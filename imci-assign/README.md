@@ -79,6 +79,14 @@ reduction order can differ from the CPU implementation. Candidate
 graphs and transportation optimization remain on the host. There is no
 implicit CPU fallback if CUDA is unavailable.
 
+Select `backend="cuda_mixed"` to screen distances in FP32, then refine
+all candidates within a conservative error envelope of the cutoff in
+FP64. Historical destinations are always refined. The minimum refined
+reduced cost supplies the row contribution to the numerical lower bound.
+Ambiguous or out-of-range tiles use the FP64 path. The screen assumes
+IEEE arithmetic and is not an interval certificate. The FP64 backend
+remains the default CUDA reference.
+
 ## Methods and scope
 
 The native backend uses cost-scaling push–relabel with global dual-potential

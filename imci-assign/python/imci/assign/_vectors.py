@@ -55,11 +55,14 @@ def _problem(x, centers, initial, migration_costs, backend, device, tile_pairs):
         raise ValueError("invalid vector inputs")
     if backend == "cpu":
         model = VectorCosts(x, centers, old.tolist(), a.astype(np.float64).tolist())
-    elif backend == "cuda":
+    elif backend in ("cuda", "cuda_mixed"):
         from ._cuda import CudaVectorCosts
-        model = CudaVectorCosts(x, centers, old, a, device, tile_pairs)
+        model = CudaVectorCosts(
+            x, centers, old, a, device, tile_pairs,
+            precision="mixed" if backend == "cuda_mixed" else "fp64",
+        )
     else:
-        raise ValueError("backend must be 'cpu' or 'cuda'")
+        raise ValueError("backend must be 'cpu', 'cuda' or 'cuda_mixed'")
     return model, old, a, len(centers)
 
 
@@ -88,7 +91,8 @@ def build_candidates(
     Ties are resolved by destination index; each CSR row is sorted by index.
     Distances are squared Euclidean. No dense distance matrix is allocated.
     workers=0 selects the available CPU count. backend='cuda' uses FP64
-    distance tiles on the specified device.
+    distance tiles on the specified device. backend='cuda_mixed' screens in
+    FP32 and refines eligible distances in FP64.
     """
     old = _ints(initial, "initial")
     model, _, _, k = _problem(
@@ -134,6 +138,7 @@ def solve_vectors(
     native transportation operations across rounds, not distance scans.
     workers controls CPU candidate scans. backend='cuda' accelerates the
     distance and reduced-cost scans only; transportation remains on the CPU.
+    backend='cuda_mixed' enables FP32 screening with FP64 refinement.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,

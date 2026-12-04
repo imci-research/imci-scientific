@@ -47,3 +47,8 @@ The script also checks feasibility of a small GPU-assisted assignment.
 python benchmarks/benchmark_cuda.py --cpu-full --output cuda-100k.json
 python benchmarks/benchmark_cuda.py --n 1000000 --k 4096 --dim 128 --output cuda-1m.json
 ```
+
+Add `--mixed --full-agreement` to compare FP32 screening plus FP64
+refinement with the FP64 reference, checking every retained edge and cost.
+The screening path is experimental; its timing includes candidate refinement
+and host sorting. It does not replace the standalone FP64 path.

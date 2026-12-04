@@ -35,6 +35,8 @@ def main():
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--cpu-full", action="store_true")
+    parser.add_argument("--mixed", action="store_true")
+    parser.add_argument("--full-agreement", action="store_true")
     parser.add_argument("--faiss", action="store_true")
     parser.add_argument("--cuvs", action="store_true")
     parser.add_argument("--output", default="cuda-benchmark.json")
@@ -65,9 +67,9 @@ def main():
             n=n, k=k, dim=dim, width=width, tile_pairs=args.tile_pairs,
             seed=42, repeats=args.repeats, workers=args.workers,
         )
-        def gpu_scan(xx, oo):
+        def gpu_scan(xx, oo, backend="cuda"):
             return build_candidates(
-                xx, c, oo, candidate_count=width, backend="cuda",
+                xx, c, oo, candidate_count=width, backend=backend,
                 device=args.device, tile_pairs=args.tile_pairs,
             )
 
@@ -86,6 +88,24 @@ def main():
             np.testing.assert_allclose(ref.costs, graph.costs[:edges], rtol=2e-13)
             results.append(dict(method="imci_cuda_fp64", seconds=elapsed,
                                 edges=graph.edges, recall_at_width=1.0))
+        if args.mixed:
+            baseline = graph if args.full_agreement else None
+            gpu_scan(x[:min(n, 32)], old[:min(n, 32)], "cuda_mixed")
+            for _ in range(args.repeats):
+                t = perf_counter()
+                graph = gpu_scan(x, old, "cuda_mixed")
+                cp.cuda.Device(args.device).synchronize()
+                elapsed = perf_counter()-t
+                edges = int(graph.indptr[sample])
+                np.testing.assert_array_equal(ref.indptr, graph.indptr[:sample+1])
+                np.testing.assert_array_equal(ref.indices, graph.indices[:edges])
+                np.testing.assert_allclose(ref.costs, graph.costs[:edges], rtol=2e-13)
+                if baseline is not None:
+                    for field in ("indptr", "indices", "costs"):
+                        np.testing.assert_array_equal(getattr(baseline, field), getattr(graph, field))
+                results.append(dict(method="imci_cuda_mixed", seconds=elapsed,
+                                    edges=graph.edges, recall_at_width=1.0,
+                                    full_agreement=baseline is not None))
         if args.cpu_full:
             for _ in range(args.repeats):
                 t = perf_counter()
