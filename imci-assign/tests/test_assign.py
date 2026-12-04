@@ -255,3 +255,36 @@ def test_sparse_cycle_recovery():
     assert result.migration == 2
     assert result.lower_bound <= result.objective + 1e-8
     assert np.array_equal(np.bincount(result.labels, minlength=4), [1]*4)
+
+
+def test_transport_array_interface():
+    from imci.assign._native import TransportGraph
+
+    ptr = np.array([0, 2, 4], dtype=np.int64)
+    dst = np.array([0, 1, 0, 1], dtype=np.int64)
+    old = np.array([0, 1], dtype=np.int64)
+    costs = np.array([4, 0, 0, 4], dtype=np.int64)
+    a = TransportGraph(ptr.tolist(), dst.tolist(), old.tolist(), 2)
+    b = TransportGraph.from_arrays(ptr, dst, old, 2)
+    for cost in (costs, costs[::-1], costs):
+        left = a.solve(cost.tolist(), 100000)
+        right = b.solve_array(cost, 100000)
+        np.testing.assert_array_equal(left[0], right[0])
+        np.testing.assert_array_equal(left[1], right[1])
+        assert left[2] == right[2]
+    interrupted = b.solve_array(costs, 1)
+    assert interrupted[0] is None
+    assert interrupted[1].size == 0
+    assert interrupted[2] == 1
+    assert b.solve_array(costs, 100000)[0].tolist() == [1, 0]
+
+
+def test_transport_array_negative_index():
+    from imci.assign._native import TransportGraph
+
+    with pytest.raises(ValueError, match="invalid index"):
+        TransportGraph.from_arrays(
+            np.array([0, 1], dtype=np.int64),
+            np.array([-1], dtype=np.int64),
+            np.array([0], dtype=np.int64), 1,
+        )
