@@ -162,10 +162,17 @@ python -m pip install ortools
 python benchmarks/compare_transport.py
 ```
 
-See [benchmark methods](benchmarks/README.md), [API reference](docs/api.md)
-and [validation results](docs/validation.md). Source builds require Rust;
-copy the toolchain's standard-library notices before building (see the
-release build script).
+Source builds require Rust; copy the toolchain's standard-library notices
+before building (see the release procedure).
+
+## Documentation
+
+[API reference](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/api.md) ·
+[Numerical methods](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/methods.md) ·
+[Validation results](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/validation.md) ·
+[Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/benchmarks/README.md) ·
+[Release procedure](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/release.md) ·
+[Citation](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/CITATION.cff)
 
 ## License
 

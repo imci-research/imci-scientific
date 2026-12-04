@@ -155,11 +155,14 @@ form stable intervals. `analyze_bandwidths` accepts previously computed
 not an automatic bandwidth recommendation or a guarantee about unsampled
 bandwidths. Equal cluster counts alone do not establish agreement.
 
-## Numerical method
+## Documentation
 
-See [methods](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/methods.md) for the potential, descent, grouping and
-classification conventions, [validation](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/validation.md) for the tested
-workloads, and [benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/benchmarks/README.md) for experimental procedures.
+[API reference](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/api.md) ·
+[Numerical methods](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/methods.md) ·
+[Validation results](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/validation.md) ·
+[Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/benchmarks/README.md) ·
+[Release procedure](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/release.md) ·
+[Citation](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/CITATION.cff)
 
 ## License
 

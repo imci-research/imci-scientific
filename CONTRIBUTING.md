@@ -55,3 +55,25 @@ from the workspace root to format Python files. Use `cargo fmt --all` for Rust.
 See [benchmark instructions](imci-landscape/benchmarks/README.md) and the
 [release procedure](imci-landscape/docs/release.md) for reproducibility and
 packaging. Retain the checked-in workspace lockfile for release builds.
+
+## Documentation convention
+
+Each numerical library maintains a README for installation, usage and scope,
+an API reference (`docs/api.md`), a numerical methods document
+(`docs/methods.md`), validation results (`docs/validation.md`), and a release
+procedure (`docs/release.md`). Benchmark commands and experimental controls
+belong in `benchmarks/README.md`; retained machine-readable results, when
+appropriate, belong in `benchmarks/results/`. Include `CITATION.cff` and
+regression tests. Link documentation, methods, validation and benchmarks
+from the root README and link the API and release procedure from each
+library README.
+
+Methods documents state the mathematical problem, algorithms, numerical
+semantics and limitations. Validation reports distinguish correctness
+checks from performance measurements and record the tested commit, hardware,
+software versions, fixtures, baselines, accuracy metrics, timing scope,
+reproduction commands or artifact provenance, and known limitations where
+available. Do not equate heuristic numerical bounds with certificates, or
+compare unmatched workloads as equivalent speedups. Keep original results
+and checksums for audited distributions immutable; subsequent documentation
+changes do not alter published or approved artifacts.

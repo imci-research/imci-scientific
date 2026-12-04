@@ -98,10 +98,14 @@ cargo test --locked -p imci-core -p imci-landscape
 python -m pytest -q
 ```
 
-See [methods](docs/methods.md) for numerical semantics and limitations,
-[benchmarks](benchmarks/README.md) for experiment commands, and
-[validation](docs/validation.md) for recorded results. The
-[release procedure](docs/release.md) describes wheel validation and distribution.
+## Documentation
+
+[API reference](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/api.md) ·
+[Numerical methods](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/methods.md) ·
+[Validation results](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/validation.md) ·
+[Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/benchmarks/README.md) ·
+[Release procedure](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/release.md) ·
+[Citation](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/CITATION.cff)
 
 ## Scope
 

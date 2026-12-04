@@ -12,19 +12,26 @@ Rust-backed numerical libraries with Python interfaces, developed at the
 | [Assign](https://github.com/imci-research/imci-scientific/tree/main/imci-assign/) | `imci-assign` | `imci.assign` |
 
 Landscape provides parallel stationary-point discovery and classification for
-real multivariate potentials. See its [documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/README.md),
-[numerical methods](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/methods.md) and
-[validation results](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/validation.md).
+real multivariate potentials.
 
 Cluster implements Gaussian quantum clustering, with parallel CPU fitting,
-optional CUDA fitting and sampled bandwidth analysis. See its
-[documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/README.md) and
-[numerical methods](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/methods.md).
+optional CUDA fitting and sampled bandwidth analysis.
 
 Assign provides sparse fixed-occupancy assignment under a weighted migration
 budget, including squared-Euclidean candidate generation, optional CUDA
-acceleration and numerical objective bounds. See its
-[documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/README.md).
+acceleration and numerical objective bounds.
+
+## Documentation and benchmarks
+
+| Library | Documentation | Numerical methods | Validation | Benchmarks |
+| --- | --- | --- | --- | --- |
+| Landscape | [Documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/README.md) | [Methods](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/methods.md) | [Results](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/docs/validation.md) | [Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-landscape/benchmarks/README.md) |
+| Cluster | [Documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/README.md) | [Methods](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/methods.md) | [Results](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/docs/validation.md) | [Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-cluster/benchmarks/README.md) |
+| Assign | [Documentation](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/README.md) | [Methods](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/methods.md) | [Results](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/docs/validation.md) | [Benchmarks](https://github.com/imci-research/imci-scientific/blob/main/imci-assign/benchmarks/README.md) |
+
+Validation reports record numerical correctness, tested workloads, performance
+results and limitations. Benchmark documentation describes experimental controls
+and reproduction commands.
 
 The Rust workspace contains the shared `imci-core` crate and the specialized
 numerical crates under `crates/`. Each Python distribution has its own package
