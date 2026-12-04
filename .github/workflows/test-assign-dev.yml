@@ -23,7 +23,8 @@ jobs:
           python -m pip install maturin numpy pytest ortools
           python -m venv --system-site-packages .venv
           source .venv/bin/activate
-          maturin develop --release
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin develop --release --locked
           python -m pytest -q
       - name: Budgeted scaling gate
         working-directory: imci-assign
@@ -72,7 +73,8 @@ jobs:
           python -m pip install maturin numpy ortools
           python -m venv --system-site-packages .venv
           source .venv/bin/activate
-          maturin develop --release
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin develop --release --locked
       - name: Budget-constrained reference comparison
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/compare_budgeted.py --tolerance 0 1.0 --search bisection secant --output budgeted.json
@@ -108,7 +110,8 @@ jobs:
           python -m pip install maturin numpy scikit-learn
           python -m venv --system-site-packages .venv
           source .venv/bin/activate
-          maturin develop --release
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin develop --release --locked
       - name: Public digit dataset reassignment
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/vector_reassignment.py --dataset digits --budget 0.01 0.05 0.2 --tolerance 0 --work-limit 300000000 --output digits-reassignment.json
@@ -164,7 +167,8 @@ jobs:
           python -m pip install maturin numpy
           python -m venv --system-site-packages .venv
           source .venv/bin/activate
-          maturin develop --release
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin develop --release --locked
       - name: Million-vector extended work allowance
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 --workers 4 --work-limit 36000000000 --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 --output vector-1m-extended.json

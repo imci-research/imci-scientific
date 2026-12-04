@@ -1,6 +1,6 @@
 [package]
 name = "imci-assign-python"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 publish = false
 license-file = "LICENSE"

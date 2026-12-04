@@ -2,6 +2,8 @@ include README.md LICENSE pyproject.toml MANIFEST.in
 prune crates
 prune imci-landscape
 prune imci-cluster
+prune imci-assign
+prune assign-artifacts
 prune .github
 prune target
 prune dist

@@ -18,3 +18,5 @@ __pycache__/
 **/release_audit.json
 **/macos_comparison.json
 **/test-results.xml
+
+/imci-assign/RUST_STANDARD_LIBRARY_NOTICES.html

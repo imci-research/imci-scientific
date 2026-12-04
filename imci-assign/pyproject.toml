@@ -4,16 +4,20 @@ build-backend = "maturin"
 
 [project]
 name = "imci-assign"
-version = "0.1.0"
+version = "1.0.0"
+authors = [{name = "Domenic Merenda"}]
 description = "Sparse capacitated assignment and migration-budget optimization"
 requires-python = ">=3.10,<3.14"
 readme = "README.md"
 license = "LicenseRef-BNA-1.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt", "RUST_STANDARD_LIBRARY_NOTICES.html"]
 dependencies = ["numpy>=1.26"]
+classifiers = ["Development Status :: 5 - Production/Stable", "Programming Language :: Rust", "Topic :: Scientific/Engineering :: Mathematics", "Topic :: Scientific/Engineering :: Information Analysis"]
+
 [project.urls]
 Homepage = "https://imci-research.org"
 Repository = "https://github.com/imci-research/imci-scientific"
+Issues = "https://github.com/imci-research/imci-scientific/issues"
 [project.optional-dependencies]
 dev = ["pytest>=8", "scipy>=1.12", "maturin>=1.9.3,<2"]
 cuda12 = ["cupy-cuda12x[ctk]>=14.2,<15; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')"]
@@ -21,3 +25,6 @@ cuda12 = ["cupy-cuda12x[ctk]>=14.2,<15; (sys_platform == 'linux' and (platform_m
 python-source = "python"
 module-name = "imci.assign._native"
 python-packages = ["imci"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

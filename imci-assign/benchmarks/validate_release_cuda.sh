@@ -8,6 +8,7 @@ git rev-parse HEAD > "$out/commit.txt"
 python -VV > "$out/python.txt" 2>&1
 python -m pip freeze > "$out/packages.txt"
 nvidia-smi > "$out/nvidia-smi.txt"
+python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
 python -m pip install -e '.[cuda12,dev]'
 
 IMCI_REQUIRE_CUDA=1 python -m pytest -q -rs --junitxml="$out/tests.xml" | tee "$out/tests.log"

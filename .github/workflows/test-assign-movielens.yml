@@ -32,7 +32,8 @@ jobs:
           python -m pip install maturin numpy scipy pandas scikit-learn
           python -m venv --system-site-packages .venv
           source .venv/bin/activate
-          maturin develop --release
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin develop --release --locked
       - name: Retrieve and verify MovieLens 25M
         run: |
           curl -fL --retry 3 --max-time 300 https://files.grouplens.org/datasets/movielens/ml-25m.zip -o ml-25m.zip
