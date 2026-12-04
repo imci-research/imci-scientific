@@ -257,3 +257,25 @@ This does not certify penalized integer optimality. The checkpoint edge
 scan counts toward native work, while allocation and potential copying,
 like other setup operations, are outside that work count. A retained
 phase counts as one returned penalized assignment in `flow_solves`.
+
+
+### Extended work allowance
+
+The million-vector convergence experiment repeats the staged
+32-dimensional synthetic fixture with a 36-billion-unit native work
+allowance instead of 12 billion. All other solver controls and the seed
+are unchanged. Run time includes the complete vector solver and is
+subject to host variability. The staged policy allocates work
+proportionally to the remaining allowance, so the two runs need not
+follow identical optimization trajectories. The comparison measures
+quality under the two allowances, not a continuation of the smaller run.
+
+```sh
+python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 \
+    --workers 4 --search secant --warm-rounds --warm-duals --staged-rounds \
+    --rounds 4 --work-limit 36000000000 --output vector-1m-extended.json
+```
+
+The extended run is diagnostic and independently verifies occupancy,
+migration and objective invariants. A successful process exit does not
+imply that the requested full-domain normalized gap was achieved.

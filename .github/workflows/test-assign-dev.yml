@@ -143,3 +143,34 @@ jobs:
             imci-assign/vector-100k-staged.json
             imci-assign/vector-1m.json
           if-no-files-found: warn
+  extended-vector-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native package
+        working-directory: imci-assign
+        run: |
+          python -m pip install maturin numpy
+          python -m venv --system-site-packages .venv
+          source .venv/bin/activate
+          maturin develop --release
+      - name: Million-vector extended work allowance
+        working-directory: imci-assign
+        run: .venv/bin/python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 --workers 4 --work-limit 36000000000 --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 --output vector-1m-extended.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assign-extended-vector-validation
+          path: imci-assign/vector-1m-extended.json
+          if-no-files-found: warn
