@@ -1,9 +1,9 @@
-name: Publish Scientific to PyPI
+name: Publish Scientific 1.1.0 to PyPI
 on:
   workflow_dispatch:
 permissions: {}
 concurrency:
-  group: publish-scientific-1.0.0
+  group: publish-scientific-1.1.0
   cancel-in-progress: false
 
 jobs:
@@ -20,18 +20,18 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
-      - name: Verify the Cluster release on PyPI
+      - name: Verify the Assign release on PyPI
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           from urllib.request import urlopen
-          expected = dict(line.split()[::-1] for line in Path(".github/release-manifests/cluster-1.0.0.sha256").read_text().splitlines())
-          with urlopen("https://pypi.org/pypi/imci-cluster/1.0.0/json", timeout=30) as response:
+          expected = dict(line.split()[::-1] for line in Path(".github/release-manifests/assign-1.0.0.sha256").read_text().splitlines())
+          with urlopen("https://pypi.org/pypi/imci-assign/1.0.0/json", timeout=30) as response:
               release = json.load(response)
           actual = {f["filename"]: f["digests"]["sha256"] for f in release["urls"] if not f["yanked"]}
           if actual != expected:
-              raise SystemExit("Cluster 1.0.0 on PyPI does not match the complete audited release")
+              raise SystemExit("Assign 1.0.0 on PyPI does not match the complete audited release")
           PY
       - name: Download audited release artifacts
         shell: bash
@@ -39,11 +39,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46988917631" \
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47426208606" \
             --jq '[.head_sha, .conclusion, .run_attempt] | @tsv' \
-            | grep -Fx $'1fcd522581c1fe5ca754a471915db1b8fef27294\tsuccess\t2'
-          gh run download 46988917631 --repo "$GITHUB_REPOSITORY" \
-            --pattern 'scientific-release-1.0.0' --dir artifacts
+            | grep -Fx $'82b508f934f313197c73693ce0d6a1da987d338c\tsuccess\t1'
+          gh run download 47426208606 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'scientific-release-1.1.0' --dir artifacts
       - name: Verify the exact audited distributions
         shell: bash
         run: |
@@ -52,7 +52,7 @@ jobs:
           import hashlib
           from pathlib import Path
           import shutil
-          expected = dict(line.split()[::-1] for line in Path(".github/release-manifests/scientific-1.0.0.sha256").read_text().splitlines())
+          expected = dict(line.split()[::-1] for line in Path(".github/release-manifests/scientific-1.1.0.sha256").read_text().splitlines())
           found = {}
           for path in Path("artifacts").rglob("*"):
               if not path.is_file() or not path.name.endswith((".whl", ".tar.gz")):
