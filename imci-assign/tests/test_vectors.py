@@ -197,3 +197,16 @@ def test_vector_transport_tolerance():
     assert r.migration == a[r.labels != old].sum() <= 8
     assert np.array_equal(np.bincount(r.labels, minlength=4), [6]*4)
     assert r.lower_bound <= r.objective+1e-7
+
+
+def test_vector_secant():
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(24, 4))
+    c = rng.normal(size=(4, 4))
+    old = np.arange(len(x)) % len(c)
+    a = np.ones(len(x), dtype=np.int64)
+    r = solve_vectors(x, c, old, a, [6]*4, 8, candidate_count=2,
+                      multiplier_search="secant", recover_cycles=True)
+    assert r.migration == a[r.labels != old].sum() <= 8
+    assert np.array_equal(np.bincount(r.labels, minlength=4), [6]*4)
+    assert r.lower_bound <= r.objective+1e-7

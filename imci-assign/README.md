@@ -109,7 +109,11 @@ not guaranteed. The optional `recover_cycles=True` heuristic decomposes
 the difference between a feasible incumbent and an over-budget penalized
 assignment into capacity-preserving cycles. Improving cycles are selected
 within the available migration budget; the numerical lower bound is
-unchanged by recovery. Recovery is not an exact knapsack solver. Negative finite assignment costs are supported.
+unchanged by recovery. Recovery is not an exact knapsack solver. Use `transport_tolerance`
+for optional early termination of penalized transportation solves in
+original cost units per residual arc, or `multiplier_search="secant"`
+for safeguarded multiplier interpolation. Both options are heuristic;
+defaults preserve exact integer-cost transportation and bisection. Negative finite assignment costs are supported.
 
 The work limit counts native optimization operations, including interrupted
 solves, but not graph construction or cost updates. An interrupted solve

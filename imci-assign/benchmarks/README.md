@@ -142,3 +142,20 @@ python benchmarks/compare_budgeted.py --tolerance 0 0.5 1.0
 python benchmarks/compare_budgeted.py --large --tolerance 0.5 1.0 \
     --work-limit 12000000000
 ```
+
+
+### Multiplier search
+
+The default multiplier search uses bisection. The optional secant search
+initializes from a weighted threshold of independent-row improvement
+ratios when all migration weights are positive. Subsequent proposals use
+intersections of penalized objective lines from the two bracket endpoints,
+with an interior safeguard and midpoint fallback. These are search
+heuristics, not certificates; numerical lower bounds are computed
+independently of the search strategy.
+
+```sh
+python benchmarks/compare_budgeted.py --tolerance 0 1.0 --search bisection secant
+python benchmarks/compare_budgeted.py --large --tolerance 1.0 \
+    --search bisection secant --work-limit 12000000000
+```

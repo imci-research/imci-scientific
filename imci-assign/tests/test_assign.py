@@ -343,3 +343,52 @@ def test_approximate_budgeted_assignment(seed):
     assert r.migration == a[r.labels != old].sum() <= budget
     assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
     assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
+
+
+@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("tolerance", [0.0, 0.5])
+def test_secant_budgeted_bounds(seed, tolerance):
+    import itertools
+
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    old = np.arange(n, dtype=np.int64) % k
+    a = rng.integers(seed % 2, 5, n)
+    d = rng.normal(size=(n, k))*10
+    budget = int(a.sum()//3)
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(n), z].sum() for z in feasible)
+    r = solve_sparse(np.arange(0, n*k+1, k), np.tile(np.arange(k), n),
+                     d.ravel(), old, a, [2]*k, budget,
+                     multiplier_search="secant", transport_tolerance=tolerance,
+                     recover_cycles=True, gap_target=0.005)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
+
+
+@pytest.mark.parametrize("budget", [0, 1, 2, 3, 4])
+def test_secant_budget_extremes(budget):
+    r = solve_sparse([0, 2, 4, 6, 8], [0, 1, 0, 1, 2, 3, 2, 3],
+                     [10., 0., 0., 10., 10., 0., 0., 10.],
+                     [0, 1, 2, 3], [1]*4, [1]*4, budget,
+                     multiplier_search="secant", recover_cycles=True)
+    optimum = 40-20*(budget//2)
+    assert r.lower_bound <= optimum+1e-8 <= r.objective+1e-8
+    assert r.migration <= budget
+
+
+def test_secant_work_limit():
+    r = solve_sparse([0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
+                     [0, 1], [1, 1], [1, 1], 1,
+                     multiplier_search="secant", work_limit=1)
+    assert r.status == "work_limit" and r.work == 1
+    assert r.labels.tolist() == [0, 1]
+
+
+def test_invalid_multiplier_search():
+    with pytest.raises(ValueError, match="multiplier_search"):
+        solve_sparse([0, 1], [0], [1.], [0], [1], [1], 0,
+                     multiplier_search="unknown")

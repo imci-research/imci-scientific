@@ -225,8 +225,9 @@ def solve_sparse(
                         proposal = (dh-dl)/(ml-mh)
                 # The intersection is only a proposal, particularly for
                 # inexact penalized solves. Enforce bracket contraction.
+                guard = 0.0 if iteration == 0 else 0.05*span
                 if (proposal is not None and math.isfinite(proposal)
-                        and lo+0.05*span < proposal < hi-0.05*span):
+                        and lo+guard < proposal < hi-guard):
                     mid = proposal
             if mid == lo or mid == hi:
                 break
