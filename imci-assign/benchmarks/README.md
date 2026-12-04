@@ -57,3 +57,7 @@ Add `--fused` to benchmark the fused row-selection backend. For direct
 comparison use `--mixed --fused --full-agreement`; `--warmups` controls
 untimed full-tile warm-up scans (default two). The FP64 reference remains
 unchanged. Benchmark timings include all fallbacks and host CSR assembly.
+
+Add `--gemm` to compare FP16 GEMM screening with the direct fused backend.
+Use `--fused --gemm --full-agreement` to verify every candidate against
+FP64. GEMM timing includes input conversion and fallback scans.

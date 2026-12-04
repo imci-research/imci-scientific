@@ -37,6 +37,7 @@ def main():
     parser.add_argument("--cpu-full", action="store_true")
     parser.add_argument("--mixed", action="store_true")
     parser.add_argument("--fused", action="store_true")
+    parser.add_argument("--gemm", action="store_true")
     parser.add_argument("--full-agreement", action="store_true")
     parser.add_argument("--warmups", type=int, default=2)
     parser.add_argument("--faiss", action="store_true")
@@ -82,6 +83,8 @@ def main():
             methods.append(("cuda_mixed", "imci_cuda_mixed"))
         if args.fused:
             methods.append(("cuda_fused", "imci_cuda_fused"))
+        if args.gemm:
+            methods.append(("cuda_gemm", "imci_cuda_gemm"))
         baseline = None
         for backend, method in methods:
             for _ in range(args.warmups):

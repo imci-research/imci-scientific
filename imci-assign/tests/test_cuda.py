@@ -246,3 +246,80 @@ def test_fused_assignment(cuda):
     assert ref.objective == fused.objective
     assert ref.lower_bound == fused.lower_bound
     assert fused.migration == a[fused.labels != old].sum() <= 96
+
+
+@pytest.mark.parametrize("dim", [1, 17, 128, 513])
+@pytest.mark.parametrize("width", [1, 8, 16])
+def test_gemm_candidates(cuda, dim, width):
+    rng = np.random.default_rng(dim)
+    x = rng.normal(size=(23, dim))
+    c = rng.normal(size=(257, dim))
+    old = np.arange(len(x)) % len(c)
+    ref = build_candidates(x, c, old, candidate_count=width, backend="cuda", tile_pairs=771)
+    actual = build_candidates(x, c, old, candidate_count=width, backend="cuda_gemm", tile_pairs=771)
+    for field in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(ref, field), getattr(actual, field))
+
+
+def test_gemm_no_fallback(cuda):
+    from imci.assign._cuda import CudaVectorCosts
+
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(19, 128))
+    c = rng.normal(size=(257, 128))
+    old = np.arange(len(x))
+    a = rng.integers(1, 6, len(x))
+    p = rng.normal(size=len(c))
+    ref = CudaVectorCosts(x, c, old, a, 0, 771)
+    actual = CudaVectorCosts(x, c, old, a, 0, 771, precision="gemm")
+    def unexpected_fallback(*args):
+        pytest.fail("unexpected GEMM selection fallback")
+    actual._mixed_tile = unexpected_fallback
+    assert actual.gemm is not None
+    left = ref.scan(8, p, 0.75)
+    right = actual.scan(8, p, 0.75)
+    for expected, observed in zip(left[:3], right[:3]):
+        np.testing.assert_array_equal(expected, observed)
+    assert left[3] == right[3]
+    assert actual.gemm_tiles == 7
+
+
+@pytest.mark.parametrize("scale,offset", [(1.0, 10000.0), (1e-8, 0.0), (1e5, 0.0), (1.0, 0.0)])
+def test_gemm_cancellation(cuda, scale, offset):
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=(5, 17))*scale+offset
+    c = rng.normal(size=(257, 17))*scale+offset
+    c[:5] = x
+    c[5:10] = x + scale*1e-5
+    old = np.arange(5)+250
+    ref = build_candidates(x, c, old, candidate_count=3, backend="cuda")
+    actual = build_candidates(x, c, old, candidate_count=3, backend="cuda_gemm")
+    for field in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(ref, field), getattr(actual, field))
+
+
+def test_gemm_screen_error(cuda):
+    from imci.assign._gemm import GemmScreen
+
+    rng = np.random.default_rng(19)
+    for offset in (0.0, 10000.0):
+        x = rng.normal(size=(9, 65))+offset
+        c = rng.normal(size=(37, 65))+offset
+        g = GemmScreen(cuda, cuda.asarray(x), cuda.asarray(c))
+        raw, error = g.tile(0, len(x))
+        exact = ((x[:, None, :]-c[None, :, :])**2).sum(axis=2)
+        assert np.all(np.abs(cuda.asnumpy(raw)-exact) <= cuda.asnumpy(error)[:, None])
+
+
+def test_gemm_assignment(cuda):
+    rng = np.random.default_rng(33)
+    x = rng.normal(size=(128, 17))
+    c = rng.normal(size=(32, 17))
+    old = np.arange(len(x)) % len(c)
+    a = rng.integers(1, 6, len(x))
+    args = (x, c, old, a, [4]*32, 96)
+    ref = solve_vectors(*args, candidate_count=3, backend="cuda")
+    actual = solve_vectors(*args, candidate_count=3, backend="cuda_gemm")
+    np.testing.assert_array_equal(ref.labels, actual.labels)
+    assert ref.objective == actual.objective
+    assert ref.lower_bound == actual.lower_bound

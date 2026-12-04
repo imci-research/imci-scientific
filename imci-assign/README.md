@@ -132,3 +132,10 @@ See [benchmark methods](benchmarks/README.md).
 
 Distributed under the [But Not Amazon License, version 1.0](LICENSE)
 (`LicenseRef-BNA-1.0`). This development package is not released.
+
+The experimental `backend="cuda_gemm"` uses FP16 cuBLAS matrix products
+with FP32 accumulation and a norm-based numerical error envelope. All
+eligible candidates are refined using the fused FP64 kernel. Inputs beyond
+the supported FP16 range use the direct screening path; ambiguous tiles
+are recomputed without GEMM. Tensor Core execution depends on the cuBLAS
+algorithm selected for the hardware and matrix dimensions.
