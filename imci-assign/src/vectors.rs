@@ -1,4 +1,4 @@
-use numpy::PyReadonlyArray2;
+use numpy::{IntoPyArray, PyArray1, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use std::cmp::Ordering;
@@ -181,6 +181,19 @@ impl VectorCosts {
             x:x.iter().copied().collect(), centers:c.iter().copied().collect(),
             old, weights, dim, k,
         })
+    }
+
+    #[pyo3(signature = (width, potential, multiplier, workers=1))]
+    fn scan_arrays<'py>(
+        &self, py: Python<'py>, width: usize, potential: Vec<f64>,
+        multiplier: f64, workers: usize,
+    ) -> PyResult<(Bound<'py, PyArray1<i64>>, Bound<'py, PyArray1<i64>>, Bound<'py, PyArray1<f64>>, f64)> {
+        let (ptr, dst, costs, lower) = py.allow_threads(|| {
+            self.scan_impl(width, &potential, multiplier, workers)
+        }).map_err(PyValueError::new_err)?;
+        let ptr = ptr.into_iter().map(|p| p as i64).collect::<Vec<_>>();
+        let dst = dst.into_iter().map(|j| j as i64).collect::<Vec<_>>();
+        Ok((ptr.into_pyarray(py), dst.into_pyarray(py), costs.into_pyarray(py), lower))
     }
 
     #[pyo3(signature = (width, potential, multiplier, workers=1))]

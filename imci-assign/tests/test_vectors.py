@@ -128,3 +128,59 @@ def test_parallel_assignment():
 def test_invalid_workers(workers):
     with pytest.raises(ValueError, match="workers"):
         build_candidates([[0.]], [[0.]], [0], candidate_count=1, workers=workers)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_native_csr_union(seed):
+    from imci.assign._vectors import CandidateGraph, _union
+
+    rng = np.random.default_rng(seed)
+    n, k = 31, 23
+    def graph():
+        ptr = [0]
+        dst, costs = [], []
+        for _ in range(n):
+            row = np.sort(rng.choice(k, rng.integers(1, k+1), replace=False))
+            dst.extend(row)
+            costs.extend(rng.normal(size=len(row)))
+            ptr.append(len(dst))
+        return CandidateGraph(np.array(ptr, dtype=np.int64),
+                              np.array(dst, dtype=np.int64), np.array(costs))
+    a, b = graph(), graph()
+    c = _union(a, b)
+    for i in range(n):
+        sa = slice(a.indptr[i], a.indptr[i+1])
+        sb = slice(b.indptr[i], b.indptr[i+1])
+        sc = slice(c.indptr[i], c.indptr[i+1])
+        expected = dict(zip(b.indices[sb], b.costs[sb]))
+        expected.update(zip(a.indices[sa], a.costs[sa]))
+        np.testing.assert_array_equal(c.indices[sc], sorted(expected))
+        np.testing.assert_array_equal(c.costs[sc], [expected[j] for j in sorted(expected)])
+    assert not c.indptr.flags.writeable
+    assert not c.indices.flags.writeable
+    assert not c.costs.flags.writeable
+
+
+def test_native_csr_invalid():
+    from imci.assign._native import merge_csr
+
+    ptr = np.array([0, 2], dtype=np.int64)
+    dst = np.array([1, 0], dtype=np.int64)
+    costs = np.ones(2)
+    with pytest.raises(ValueError, match="sorted"):
+        merge_csr(ptr, dst, costs, ptr, dst, costs)
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_native_scan_arrays(workers):
+    from imci.assign._native import VectorCosts
+
+    rng = np.random.default_rng(42)
+    model = VectorCosts(rng.normal(size=(19, 7)), rng.normal(size=(9, 7)),
+                        list(range(9))*2+[0], [1.0]*19)
+    p = rng.normal(size=9).tolist()
+    a = model.scan(3, p, 0.75, workers)
+    b = model.scan_arrays(3, p, 0.75, workers)
+    for x, y in zip(a[:3], b[:3]):
+        np.testing.assert_array_equal(x, y)
+    assert a[3] == b[3]

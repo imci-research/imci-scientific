@@ -7,7 +7,7 @@ import operator
 import numpy as np
 
 from . import _ints, _normalized_gap, solve_sparse
-from ._native import VectorCosts
+from ._native import VectorCosts, merge_csr
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,8 @@ def _workers(value):
 
 
 def _scan(model, width, potential, multiplier, workers):
-    ptr, dst, costs, lower = model.scan(width, potential.tolist(), multiplier, workers)
+    scan = model.scan_arrays if isinstance(model, VectorCosts) else model.scan
+    ptr, dst, costs, lower = scan(width, potential.tolist(), multiplier, workers)
     arrays = [np.asarray(ptr, dtype=np.int64), np.asarray(dst, dtype=np.int64),
               np.asarray(costs, dtype=np.float64)]
     for arr in arrays:
@@ -108,18 +109,9 @@ def build_candidates(
 
 
 def _union(a, b):
-    n = len(a.indptr) - 1
-    rows = np.concatenate([
-        np.repeat(np.arange(n), np.diff(a.indptr)),
-        np.repeat(np.arange(n), np.diff(b.indptr)),
-    ])
-    dst = np.concatenate([a.indices, b.indices])
-    costs = np.concatenate([a.costs, b.costs])
-    order = np.lexsort((dst, rows))
-    rows, dst, costs = rows[order], dst[order], costs[order]
-    keep = np.r_[True, (rows[1:] != rows[:-1]) | (dst[1:] != dst[:-1])]
-    rows, dst, costs = rows[keep], dst[keep], costs[keep]
-    ptr = np.r_[0, np.cumsum(np.bincount(rows, minlength=n))]
+    ptr, dst, costs = merge_csr(
+        a.indptr, a.indices, a.costs, b.indptr, b.indices, b.costs,
+    )
     for arr in (ptr, dst, costs):
         arr.flags.writeable = False
     return CandidateGraph(ptr, dst, costs)

@@ -1,5 +1,6 @@
 mod vectors;
 mod recovery;
+mod csr;
 
 use numpy::{IntoPyArray, PyArray1, PyReadonlyArray1};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
@@ -176,7 +177,14 @@ impl TransportGraph {
             || initial.iter().any(|&j| j >= k) {
             return Err("invalid graph");
         }
-        let mut g = vec![Vec::<Edge>::new(); v];
+        let mut degree = vec![0usize; k];
+        for &j in dst {
+            if j >= k { return Err("invalid destination"); }
+            degree[j] += 1;
+        }
+        let mut g = Vec::with_capacity(v);
+        for p in ptr.windows(2) { g.push(Vec::<Edge>::with_capacity(p[1]-p[0])); }
+        for d in degree { g.push(Vec::<Edge>::with_capacity(d)); }
         for i in 0..n {
             let mut found = false;
             let mut prev = None;
@@ -329,5 +337,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<vectors::VectorCosts>()?;
     m.add_function(wrap_pyfunction!(transport,m)?)?;
     m.add_function(wrap_pyfunction!(recovery::recover_cycles,m)?)?;
+    m.add_function(wrap_pyfunction!(csr::merge_csr,m)?)?;
     Ok(())
 }
