@@ -20,6 +20,24 @@ class AssignmentResult:
     status: str
     flow_solves: int
     work: int
+    initial_objective: float
+
+    @property
+    def normalized_gap(self):
+        """Remaining objective gap relative to upper-bounded improvement."""
+        return _normalized_gap(self.objective, self.lower_bound, self.initial_objective)
+
+
+def _normalized_gap(upper, lower, initial):
+    width = max(0.0, upper - lower)
+    improvement = initial - lower
+    if improvement <= 0.0:
+        return 0.0 if width == 0.0 else math.inf
+    return width / improvement
+
+
+class _GapReached(Exception):
+    pass
 
 
 def _ints(value, name):
@@ -51,12 +69,15 @@ def _integer_costs(q, rows, historical_edges, multiplier):
 def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
+    gap_target=None,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
     The initial assignment must be feasible and present in the graph. Bounds
     apply only to supplied edges. Floating-point bounds are numerical.
     Set warm_prices=False to reset dual potentials between transport solves.
+    Set gap_target to a fraction in [0, 1) to stop when the numerical
+    gap (U-L)/(D_initial-L) meets the target. None disables early stopping.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -67,6 +88,10 @@ def solve_sparse(
     budget = operator.index(budget)
     bisections = operator.index(bisections)
     work_limit = operator.index(work_limit)
+    if gap_target is not None:
+        gap_target = float(gap_target)
+        if not math.isfinite(gap_target) or not 0 <= gap_target < 1:
+            raise ValueError("gap_target must be in [0, 1)")
     n, k = len(old), len(cap)
     total_migration = sum(map(int, a))
     if (
@@ -95,6 +120,7 @@ def solve_sparse(
     edge_ids = np.flatnonzero(orig)
     best = old.copy()
     upper = float(d[edge_ids].sum())
+    initial_objective = upper
     lower = float(np.minimum.reduceat(d, ptr[:-1]).sum())
     if not np.isfinite([upper, lower]).all():
         raise ValueError("objective overflow")
@@ -135,6 +161,9 @@ def solve_sparse(
         if not np.isfinite(bound):
             raise ValueError("bound overflow")
         lower = max(lower, bound)
+        if (gap_target is not None and lower <= upper
+                and _normalized_gap(upper, lower, initial_objective) <= gap_target):
+            raise _GapReached
         return m
 
     def bisect(lo, hi):
@@ -178,6 +207,8 @@ def solve_sparse(
                     status = "bracketed"
                     break
                 lo, hi = hi, hi * 2
+    except _GapReached:
+        status = "gap_target"
     except RuntimeError as exc:
         if str(exc) != "work limit":
             raise
@@ -186,4 +217,6 @@ def solve_sparse(
     if lower > upper + 1e-8 * max(1.0, abs(upper), abs(lower)):
         raise RuntimeError("numerical bound exceeds feasible objective")
     best.flags.writeable = False
-    return AssignmentResult(best, upper, migration, lower, status, solves, work)
+    return AssignmentResult(
+        best, upper, migration, lower, status, solves, work, initial_objective,
+    )

@@ -27,7 +27,7 @@ jobs:
           python -m pytest -q
       - name: Budgeted scaling gate
         working-directory: imci-assign
-        run: .venv/bin/python benchmarks/scale.py --output benchmark.csv --work-limit 3000000000 --require-progress
+        run: .venv/bin/python benchmarks/scale.py --output benchmark.csv --work-limit 3000000000 --gap-target 0.005 --require-progress
       - name: OR-Tools transportation comparison
         if: success() || failure()
         working-directory: imci-assign

@@ -49,7 +49,11 @@ not guaranteed. Negative finite assignment costs are supported.
 The work limit counts native optimization operations, including interrupted
 solves, but not graph construction or cost updates. An interrupted solve
 restores the last completed feasible flow. Status and work counts are
-returned with the incumbent.
+returned with the incumbent. Set `gap_target=0.005` to stop when the
+remaining numerical objective gap is at most 0.5% of the upper-bounded
+improvement relative to the initial assignment. The default is no gap-based
+early stopping. The achieved ratio is available as `result.normalized_gap`.
+A work-limit or multiplier-limit status can indicate an unmet target.
 
 ## Development
 

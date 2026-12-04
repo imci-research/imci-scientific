@@ -148,3 +148,45 @@ def test_positive_cost_bracket(seed):
     assert np.array_equal(np.bincount(r.labels, minlength=3), [2, 2, 2])
     assert r.migration == a[r.labels != old].sum() <= budget
     assert r.lower_bound <= opt + 1e-7 <= r.objective + 1e-7
+
+
+def test_gap_target():
+    ptr = [0, 2, 4]
+    dst = [0, 1, 0, 1]
+    d = [4., 0., 0., 4.]
+    old = [0, 1]
+    r = solve_sparse(ptr, dst, d, old, [1, 1], [1, 1], 2,
+                     gap_target=0.0)
+    assert r.status == "gap_target"
+    assert r.objective == r.lower_bound == 0
+    assert r.initial_objective == 8
+    assert r.normalized_gap == 0
+
+
+@pytest.mark.parametrize("target", [-1, 1, float("nan"), float("inf")])
+def test_invalid_gap_target(target):
+    with pytest.raises(ValueError, match="gap_target"):
+        solve_sparse([0, 1], [0], [1.], [0], [1], [1], 0,
+                     gap_target=target)
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_gap_target_reference(seed):
+    d, a, old, ptr, dst = instance(seed)
+    a = a + 1
+    budget = int(a.sum() // 3)
+    args = (ptr, dst, d.ravel(), old, a, [2, 2, 2], budget)
+    full = solve_sparse(*args)
+    r = solve_sparse(*args, gap_target=0.05)
+    feasible = [
+        z for z in set(itertools.permutations(old))
+        if a[np.asarray(z) != old].sum() <= budget
+    ]
+    optimum = min(d[np.arange(len(old)), z].sum() for z in feasible)
+    assert r.lower_bound <= optimum + 1e-7 <= r.objective + 1e-7
+    assert r.work <= full.work
+    assert r.flow_solves <= full.flow_solves
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=3), [2, 2, 2])
+    if r.status == "gap_target":
+        assert r.normalized_gap <= 0.05
