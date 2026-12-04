@@ -1,4 +1,5 @@
 mod vectors;
+mod recovery;
 
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -293,5 +294,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<TransportGraph>()?;
     m.add_class::<vectors::VectorCosts>()?;
     m.add_function(wrap_pyfunction!(transport,m)?)?;
+    m.add_function(wrap_pyfunction!(recovery::recover_cycles,m)?)?;
     Ok(())
 }

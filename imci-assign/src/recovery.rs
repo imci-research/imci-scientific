@@ -95,8 +95,8 @@ fn recover(
         let positive_b = b.migration > 0;
         positive_a.cmp(&positive_b).then_with(|| {
             if positive_a && positive_b {
-                (b.delta / b.migration as f64)
-                    .total_cmp(&(a.delta / a.migration as f64)).reverse()
+                (a.delta / a.migration as f64)
+                    .total_cmp(&(b.delta / b.migration as f64))
             } else {
                 a.delta.total_cmp(&b.delta)
             }

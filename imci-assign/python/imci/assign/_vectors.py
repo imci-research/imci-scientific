@@ -129,7 +129,7 @@ def solve_vectors(
     x, centers, initial, migration_costs, capacity, budget, *,
     candidate_count=8, max_rounds=3, gap_target=0.005,
     bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
-    backend="cpu", device=0, tile_pairs=1_048_576,
+    backend="cpu", device=0, tile_pairs=1_048_576, recover_cycles=False,
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -143,6 +143,7 @@ def solve_vectors(
     backend='cuda_mixed' enables FP32 screening with FP64 refinement;
     backend='cuda_fused' uses fused candidate selection and refinement;
     backend='cuda_gemm' uses FP16 GEMM screening with FP64 refinement.
+    recover_cycles enables capacity-preserving incumbent recovery.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,
@@ -174,7 +175,7 @@ def solve_vectors(
         result = solve_sparse(
             graph.indptr, graph.indices, graph.costs, old, a, cap, budget,
             bisections=bisections, work_limit=work_limit-work,
-            warm_prices=warm_prices, gap_target=gap_target,
+            warm_prices=warm_prices, gap_target=gap_target, recover_cycles=recover_cycles,
         )
         work += result.work
         solves += result.flow_solves

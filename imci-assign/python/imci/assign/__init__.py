@@ -6,7 +6,7 @@ import operator
 
 import numpy as np
 
-from ._native import TransportGraph
+from ._native import TransportGraph, recover_cycles as _recover_cycles
 
 __all__ = ["AssignmentResult", "CandidateGraph", "VectorAssignmentResult",
            "build_candidates", "solve_sparse", "solve_vectors"]
@@ -72,7 +72,7 @@ def _integer_costs(q, rows, historical_edges, multiplier):
 def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
-    gap_target=None,
+    gap_target=None, recover_cycles=False,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -81,6 +81,8 @@ def solve_sparse(
     Set warm_prices=False to reset dual potentials between transport solves.
     Set gap_target to a fraction in [0, 1) to stop when the numerical
     gap (U-L)/(D_initial-L) meets the target. None disables early stopping.
+    Set recover_cycles=True to try improving capacity-preserving cycles
+    from over-budget penalized assignments. Recovery is a heuristic.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -122,7 +124,8 @@ def solve_sparse(
     r = a[rows] * (~orig)
     edge_ids = np.flatnonzero(orig)
     best = old.copy()
-    upper = float(d[edge_ids].sum())
+    best_costs = d[edge_ids].copy()
+    upper = float(best_costs.sum())
     initial_objective = upper
     lower = float(np.minimum.reduceat(d, ptr[:-1]).sum())
     dual_potential = np.zeros(k, dtype=np.float64)
@@ -136,7 +139,7 @@ def solve_sparse(
     status = "multiplier_limit"
 
     def run(lam):
-        nonlocal best, upper, lower, migration, solves, work, dual_potential, multiplier
+        nonlocal best, best_costs, upper, lower, migration, solves, work, dual_potential, multiplier
         q = d + lam * r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
@@ -156,10 +159,30 @@ def solve_sparse(
         selected = dst == z[rows]
         if np.count_nonzero(selected) != n:
             raise RuntimeError("native assignment invariant failed")
-        obj = float(d[selected].sum())
+        selected_costs = d[selected]
+        obj = float(selected_costs.sum())
         m = int(a[z != old].sum())
         if m <= budget and obj < upper:
             best, upper, migration = z.copy(), obj, m
+            best_costs = selected_costs
+        elif recover_cycles and m > budget:
+            delta = selected_costs - best_costs
+            if np.isfinite(delta).all():
+                recovered = np.asarray(_recover_cycles(
+                    best.tolist(), z.tolist(), old.tolist(), a.tolist(),
+                    delta.tolist(), k, budget,
+                ), dtype=np.int64)
+                if not np.array_equal(recovered, best):
+                    recovered_costs = np.where(recovered == best, best_costs, selected_costs)
+                    recovered_objective = float(recovered_costs.sum())
+                    recovered_migration = int(a[recovered != old].sum())
+                    if (not np.array_equal(np.bincount(recovered, minlength=k), cap)
+                            or recovered_migration > budget
+                            or np.any((recovered != best) & (recovered != z))):
+                        raise RuntimeError("cycle recovery invariant failed")
+                    if recovered_objective < upper:
+                        best, upper, migration = recovered, recovered_objective, recovered_migration
+                        best_costs = recovered_costs
         potential = np.asarray(v) / scale
         terms = np.minimum.reduceat(q - potential[dst], ptr[:-1])
         bound = float(terms.sum() + potential @ cap - lam * budget)
