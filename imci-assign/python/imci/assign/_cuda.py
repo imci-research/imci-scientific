@@ -115,6 +115,7 @@ class CudaVectorCosts:
             self.refine = None
             self.fused = None
             self.gemm = None
+            self.profile = None
             self.gemm_tiles = 0
             self.fused_fallback_tiles = 0
             if precision in ("mixed", "fused", "gemm") and dim <= 4096:
@@ -141,12 +142,19 @@ class CudaVectorCosts:
                             from ._gemm import GemmScreen
                             self.gemm = GemmScreen(cp, self.x, self.centers)
 
+    def _mark(self, stage):
+        if self.profile is not None:
+            self.profile.mark(stage)
+
     def _fp64_tile(self, first, last, width, p, multiplier):
         cp = self.cp
         rows = last-first
         raw = cp.empty((rows, self.k), dtype=cp.float64)
         scores = cp.empty_like(raw)
         pairs = rows*self.k
+        if self.profile is not None:
+            self.profile.add("fp64_pairs", pairs)
+            self.profile.add("fp64_tiles", 1)
         self.kernel(
             ((pairs+3)//4,), (128,),
             (self.x, self.centers, self.old, self.weights, p,
@@ -221,6 +229,8 @@ class CudaVectorCosts:
         # nonzero returns strided column views; RawKernel takes flat pointers.
         ii = cp.ascontiguousarray(ii, dtype=cp.int64)
         jj = cp.ascontiguousarray(jj, dtype=cp.int64)
+        if self.profile is not None:
+            self.profile.add("mixed_refined_pairs", count)
         refined = cp.empty(count, dtype=cp.float64)
         self.refine(
             ((count+3)//4,), (128,),
@@ -252,9 +262,16 @@ class CudaVectorCosts:
     def _fused_tile(self, first, last, width, p, multiplier):
         cp = self.cp
         if self.fused is None or width > 16 or self.k > 4096 or width*4 >= self.k:
-            return self._mixed_tile(first, last, width, p, multiplier)
+            if self.profile is not None:
+                self.profile.add("unsupported_tiles", 1)
+            result = self._mixed_tile(first, last, width, p, multiplier)
+            self._mark("fallback")
+            return result
         rows = last-first
         pairs = rows*self.k
+        if self.profile is not None:
+            self.profile.add("screened_pairs", pairs)
+            self.profile.add("fused_attempted_rows", rows)
         use_gemm = self.gemm is not None
         if use_gemm:
             raw, envelope = self.gemm.tile(first, last)
@@ -267,24 +284,45 @@ class CudaVectorCosts:
                  np.int64(self.k), np.int64(self.dim), raw),
             )
             envelope = self.x_error
+        self._mark("screening")
         indices = cp.empty((rows, width+1), dtype=cp.int64)
         costs = cp.empty((rows, width+1), dtype=cp.float64)
         minima = cp.empty(rows, dtype=cp.float64)
         status = cp.empty(rows, dtype=cp.int32)
         potential_max = cp.abs(p).max()
+        profiling = self.profile is not None
+        counts = cp.empty((rows, 2), dtype=cp.int32) if profiling else status
         self.fused(
             (rows,), (256,),
             (raw, self.x, self.centers, self.old, self.weights, p,
              self.x_error, self.center_error, potential_max, envelope,
              np.int32(use_gemm), np.int64(first), np.int64(self.k), np.int64(self.dim),
              np.int32(width), np.float64(multiplier),
-             indices, costs, minima, status),
+             indices, costs, minima, status, counts, np.int32(profiling)),
             shared_mem=self.k*8,
         )
-        if bool(status.any()):
+        self._mark("selection_refinement")
+        failed = bool(status.any())
+        self._mark("status_check")
+        if profiling:
+            observed = cp.asnumpy(counts)
+            self.profile.add("fused_eligible_pairs", int(observed[:, 0].sum(dtype=np.int64)))
+            self.profile.add("fused_refined_pairs", int(observed[:, 1].sum(dtype=np.int64)))
+            self.profile.add("fused_failed_rows", int(cp.asnumpy(status).sum(dtype=np.int64)))
+            if use_gemm:
+                self.profile.add("gemm_tiles", 1)
+            self._mark("telemetry")
+        if failed:
             self.fused_fallback_tiles += 1
-            return self._mixed_tile(first, last, width, p, multiplier)
-        return cp.asnumpy(indices), cp.asnumpy(costs), cp.asnumpy(minima)
+            if profiling:
+                self.profile.add("fallback_tiles", 1)
+                self.profile.add("fallback_rows", rows)
+            result = self._mixed_tile(first, last, width, p, multiplier)
+            self._mark("fallback")
+            return result
+        result = cp.asnumpy(indices), cp.asnumpy(costs), cp.asnumpy(minima)
+        self._mark("host_transfer")
+        return result
 
     def scan(self, width, potential, multiplier, workers=1):
         cp = self.cp
@@ -306,15 +344,20 @@ class CudaVectorCosts:
         offset = 0
         with cp.cuda.Device(self.device):
             p = cp.asarray(potential, dtype=cp.float64, order="C")
+            self._mark("scan_setup")
             for first in range(0, self.n, self.tile_rows):
                 last = min(self.n, first+self.tile_rows)
                 rows = last-first
+                if self.profile is not None:
+                    self.profile.add("tiles", 1)
                 tile = {"fp64": self._fp64_tile, "mixed": self._mixed_tile,
                         "fused": self._fused_tile, "gemm": self._fused_tile}[self.precision]
                 all_indices, all_costs, minima[first:last] = tile(
                     first, last, width, p, multiplier,
                 )
 
+                if self.precision in ("fp64", "mixed"):
+                    self._mark("direct_scan")
                 # Convert to sorted, unique CSR rows on the host.
                 order = np.argsort(all_indices, axis=1, kind="stable")
                 all_indices = np.take_along_axis(all_indices, order, axis=1)
@@ -327,7 +370,11 @@ class CudaVectorCosts:
                 costs[offset:offset+count] = all_costs[keep]
                 ptr[first+1:last+1] = offset + np.cumsum(counts)
                 offset += count
+                if self.profile is not None:
+                    self.profile.mark("csr_assembly", synchronize=False)
         lower = math.fsum(minima)
+        if self.profile is not None:
+            self.profile.mark("bound_sum", synchronize=False)
         if not math.isfinite(lower):
             raise ValueError("bound overflow")
         return ptr, dst[:offset], costs[:offset], lower

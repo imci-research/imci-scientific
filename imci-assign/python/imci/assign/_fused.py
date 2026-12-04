@@ -16,7 +16,8 @@ void fused_select(
     const double* xerr, const double* cerr, const double* pmax,
     const double* screen_error, int gemm,
     long long first, long long k, long long dim, int width, double multiplier,
-    long long* out_index, double* out_cost, double* out_min, int* status
+    long long* out_index, double* out_cost, double* out_min, int* status,
+    int* counts, int profiling
 ) {
     const double inf = __longlong_as_double(0x7ff0000000000000LL);
     const int t = threadIdx.x, lane = t & 31, warp = t / 32;
@@ -30,6 +31,10 @@ void fused_select(
     __shared__ double costs[CAP], refined[CAP];
     if (t == 0) {
         invalid = count = status[row] = 0;
+        if (profiling) {
+            counts[2*row] = 0;
+            counts[2*row+1] = 0;
+        }
         cutoff = -inf;
         cutoff_id = -1;
     }
@@ -108,10 +113,12 @@ void fused_select(
         }
     }
     __syncthreads();
+    if (t == 0 && profiling) counts[2*row] = count;
     if (count > CAP || count < width || count*4 >= k) {
         if (t == 0) status[row] = 1;
         return;
     }
+    if (t == 0 && profiling) counts[2*row+1] = count;
     // Match the FP64 reference warp reduction for all retained pairs.
     for (int pos = warp; pos < count; pos += WARPS) {
         int j = candidate[pos];
