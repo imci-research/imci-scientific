@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.9.3,<2"]
+build-backend = "maturin"
+
+[project]
+name = "imci-assign"
+version = "0.1.0"
+description = "Sparse capacitated assignment and migration-budget optimization"
+requires-python = ">=3.10,<3.14"
+readme = "README.md"
+license = "LicenseRef-BNA-1.0"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26"]
+[project.urls]
+Homepage = "https://imci-research.org"
+Repository = "https://github.com/imci-research/imci-scientific"
+[project.optional-dependencies]
+dev = ["pytest>=8", "scipy>=1.12", "maturin>=1.9.3,<2"]
+[tool.maturin]
+python-source = "python"
+module-name = "imci.assign._native"
+python-packages = ["imci"]
