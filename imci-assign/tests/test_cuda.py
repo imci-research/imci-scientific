@@ -153,3 +153,25 @@ def test_mixed_assignment(cuda):
     assert fp64.objective == mixed.objective
     assert fp64.lower_bound == mixed.lower_bound
     assert mixed.migration == a[mixed.labels != old].sum() <= 64
+
+
+def test_mixed_sparse_refinement_indices(cuda):
+    # Sparse, nonconsecutive destinations and multiple rows ensure that
+    # row and column coordinates cannot be interchanged in the raw kernel.
+    from imci.assign._cuda import CudaVectorCosts
+
+    c = np.arange(64, dtype=np.float64)[:, None] * 10
+    x = np.array([[530.25], [70.5], [310.75], [190.125]])
+    old = np.array([3, 60, 2, 48])
+    weights = np.zeros(4)
+    model = CudaVectorCosts(x, c, old, weights, 0, 128, precision="mixed")
+    expected = build_candidates(x, c, old, candidate_count=2, backend="cpu")
+    # Require the selective path rather than allowing a silent FP64 fallback.
+    def unexpected_fallback(*args):
+        pytest.fail("unexpected FP64 tile fallback")
+    model._fp64_tile = unexpected_fallback
+    ptr, dst, costs, lower = model.scan(2, np.zeros(64), 0.0)
+    np.testing.assert_array_equal(ptr, expected.indptr)
+    np.testing.assert_array_equal(dst, expected.indices)
+    np.testing.assert_array_equal(costs, expected.costs)
+    assert lower == float(((x-c[[53,7,31,19]])**2).sum())
