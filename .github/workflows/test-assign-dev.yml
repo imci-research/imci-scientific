@@ -124,9 +124,12 @@ jobs:
       - name: 100000-vector dual warm-start reassignment
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 --workers 4 --work-limit 3000000000 --search secant --warm-rounds --warm-duals --output vector-100k-duals.json
+      - name: 100000-vector staged reassignment
+        working-directory: imci-assign
+        run: .venv/bin/python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 --workers 4 --work-limit 3000000000 --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 --output vector-100k-staged.json
       - name: Million-vector reassignment
         working-directory: imci-assign
-        run: .venv/bin/python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 --workers 4 --work-limit 12000000000 --search secant --warm-rounds --warm-duals --output vector-1m.json
+        run: .venv/bin/python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 --workers 4 --work-limit 12000000000 --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 --output vector-1m.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -137,5 +140,6 @@ jobs:
             imci-assign/vector-100k-secant.json
             imci-assign/vector-100k-warm.json
             imci-assign/vector-100k-duals.json
+            imci-assign/vector-100k-staged.json
             imci-assign/vector-1m.json
           if-no-files-found: warn

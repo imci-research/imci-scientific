@@ -22,6 +22,19 @@ class CandidateGraph:
 
 
 @dataclass(frozen=True)
+class RoundStatistics:
+    edges: int
+    objective: float
+    restricted_lower_bound: float
+    full_lower_bound: float
+    multiplier: float
+    work: int
+    work_allowance: int
+    flow_solves: int
+    status: str
+
+
+@dataclass(frozen=True)
 class VectorAssignmentResult:
     labels: np.ndarray
     objective: float
@@ -34,6 +47,7 @@ class VectorAssignmentResult:
     flow_solves: int
     work: int
     graph: CandidateGraph
+    round_history: tuple[RoundStatistics, ...] = ()
 
     @property
     def normalized_gap(self):
@@ -123,7 +137,7 @@ def solve_vectors(
     bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
     backend="cpu", device=0, tile_pairs=1_048_576, recover_cycles=False,
     transport_tolerance=0.0, multiplier_search="bisection", warm_rounds=False,
-    warm_duals=False,
+    warm_duals=False, staged_rounds=False,
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -144,6 +158,8 @@ def solve_vectors(
     when the candidate graph expands. Historical assignments are unchanged.
     warm_duals transfers destination potentials between graphs and rescales
     them when the internal integer cost scale changes.
+    staged_rounds reserves work for graph expansion, limiting multiplier
+    refinement in nonfinal rounds. round_history records per-round diagnostics.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,
@@ -173,10 +189,17 @@ def solve_vectors(
     status = "round_limit"
     prior_multiplier = None
     prior_potential = None
+    history = []
+    finish_current = False
     for round_index in range(1, max_rounds + 1):
+        remaining = work_limit-work
+        rounds_left = max_rounds-round_index+1
+        staged = staged_rounds and rounds_left > 1 and not finish_current
+        allowance = max(1, remaining//rounds_left) if staged else remaining
+        searches = min(2, bisections) if staged else bisections
         result = solve_sparse(
             graph.indptr, graph.indices, graph.costs, old, a, cap, budget,
-            bisections=bisections, work_limit=work_limit-work,
+            bisections=searches, work_limit=allowance,
             warm_prices=warm_prices, gap_target=gap_target, recover_cycles=recover_cycles,
             transport_tolerance=transport_tolerance, multiplier_search=multiplier_search,
             initial_solution=best.labels if warm_rounds and best is not None else None,
@@ -200,6 +223,10 @@ def solve_vectors(
         if not math.isfinite(bound):
             raise ValueError("full-domain bound overflow")
         lower = max(lower, bound)
+        history.append(RoundStatistics(
+            graph.edges, best.objective, result.lower_bound, lower,
+            result.multiplier, result.work, allowance, result.flow_solves, result.status,
+        ))
         if lower > best.objective + 1e-8*max(1.0, abs(lower), abs(best.objective)):
             raise RuntimeError("full-domain numerical bound exceeds feasible objective")
         if (gap_target is not None and lower <= best.objective
@@ -213,6 +240,11 @@ def solve_vectors(
             break
         expanded = _union(graph, candidate)
         if expanded.edges == graph.edges:
+            if staged and result.status != "gap_target":
+                # Refine the same graph with the remaining allowance if
+                # an intentionally short solve did not expose new edges.
+                finish_current = True
+                continue
             status = "no_new_edges"
             break
         graph = expanded
@@ -220,4 +252,5 @@ def solve_vectors(
     return VectorAssignmentResult(
         best.labels, best.objective, best.initial_objective, lower,
         result.lower_bound, best.migration, status, round_index, solves, work, graph,
+        tuple(history),
     )

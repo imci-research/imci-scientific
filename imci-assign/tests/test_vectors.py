@@ -256,3 +256,58 @@ def test_vector_dual_warm_rounds(seed):
     assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
     assert r.migration == a[r.labels != old].sum() <= budget
     assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_staged_round_bounds(seed):
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    x = rng.normal(size=(n, 4))
+    c = rng.normal(size=(k, 4))
+    old = np.repeat(np.arange(k), 2)
+    a = rng.integers(1, 5, n)
+    budget = 5
+    distances = ((x[:, None]-c[None, :])**2).sum(axis=2)
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(distances[np.arange(n), z].sum() for z in feasible)
+    r = solve_vectors(x, c, old, a, [2]*k, budget,
+                      candidate_count=1, max_rounds=4, work_limit=100000,
+                      staged_rounds=True, warm_rounds=True, warm_duals=True,
+                      multiplier_search="secant", recover_cycles=True)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert r.work == sum(h.work for h in r.round_history) <= 100000
+    assert r.flow_solves == sum(h.flow_solves for h in r.round_history)
+    assert r.rounds == len(r.round_history)
+    assert r.round_history[0].work_allowance == 25000
+    assert all(0 <= h.work <= h.work_allowance for h in r.round_history)
+    assert all(h.full_lower_bound <= optimum+1e-7 for h in r.round_history)
+    assert r.round_history[-1].edges == r.graph.edges
+    assert all(a.full_lower_bound <= b.full_lower_bound
+               for a, b in zip(r.round_history, r.round_history[1:]))
+    assert all(a.objective >= b.objective
+               for a, b in zip(r.round_history, r.round_history[1:]))
+
+
+def test_staged_round_small_allowance():
+    r = solve_vectors([[0.], [10.]], [[10.], [0.]], [0, 1],
+                      [1, 1], [1, 1], 2, candidate_count=1,
+                      max_rounds=4, work_limit=1, staged_rounds=True)
+    assert r.work == 1
+    assert r.status == "work_limit"
+    assert r.round_history[0].work_allowance == 1
+    assert r.labels.tolist() == [0, 1]
+
+
+def test_staged_round_reuses_remaining_work():
+    r = solve_vectors([[0.], [10.]], [[10.], [0.]], [0, 1],
+                      [1, 1], [1, 1], 1, candidate_count=2,
+                      max_rounds=4, work_limit=400000, gap_target=None,
+                      staged_rounds=True)
+    assert r.rounds == 2
+    assert r.round_history[0].work_allowance == 100000
+    assert r.round_history[1].work_allowance == 400000-r.round_history[0].work
+    assert r.work <= 400000
+    assert r.migration <= 1

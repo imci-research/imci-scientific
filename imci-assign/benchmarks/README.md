@@ -228,3 +228,21 @@ separately. Numerical bounds continue to be evaluated on original costs.
 python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 \
     --search secant --warm-rounds --warm-duals --work-limit 3000000000
 ```
+
+
+Staged graph expansion (`staged_rounds=True`) allocates a share of the
+remaining native work to each nonfinal round and limits its bisection
+iterations to two. The final round receives the remaining allowance.
+If a short solve finds no new edges without reaching its restricted gap
+target, the next round refines the existing graph using the remaining
+work. The policy is heuristic; it does not guarantee improvement over
+unrestricted per-round optimization. The result's `round_history`
+records graph sizes, feasible objectives, restricted and full-domain
+bounds, multipliers, work allowances, work, solve counts and status.
+The benchmark includes these diagnostics in its JSON output.
+
+```sh
+python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 \
+    --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 \
+    --work-limit 12000000000
+```

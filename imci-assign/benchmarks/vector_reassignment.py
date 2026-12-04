@@ -1,6 +1,7 @@
 """End-to-end fixed-occupancy reassignment after centroid updates."""
 
 import argparse
+from dataclasses import asdict
 import json
 import math
 import platform
@@ -67,7 +68,7 @@ def evaluate(x, c, old, weights, args, fraction):
         backend=args.backend, device=args.device, tile_pairs=args.tile_pairs,
         recover_cycles=True, transport_tolerance=args.tolerance,
         multiplier_search=args.search, warm_rounds=args.warm_rounds,
-        warm_duals=args.warm_duals,
+        warm_duals=args.warm_duals, staged_rounds=args.staged_rounds,
     )
     elapsed = perf_counter()-start
     observed = objective(x, c, result.labels)
@@ -89,7 +90,7 @@ def evaluate(x, c, old, weights, args, fraction):
         normalized_gap=result.normalized_gap if math.isfinite(result.normalized_gap) else None,
         status=result.status, rounds=result.rounds, work=result.work,
         flow_solves=result.flow_solves, edges=result.graph.edges,
-        seconds=elapsed,
+        seconds=elapsed, round_history=[asdict(item) for item in result.round_history],
     )
     if args.dataset == "digits":
         # Independent unconstrained reference: no occupancies or migration limit.
@@ -117,6 +118,7 @@ def main():
     parser.add_argument("--search", choices=["bisection", "secant"], default="bisection")
     parser.add_argument("--warm-rounds", action="store_true")
     parser.add_argument("--warm-duals", action="store_true")
+    parser.add_argument("--staged-rounds", action="store_true")
     parser.add_argument("--work-limit", type=int, default=12000000000)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--backend", choices=["cpu", "cuda", "cuda_mixed", "cuda_fused", "cuda_gemm"],
