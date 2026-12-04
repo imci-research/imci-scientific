@@ -81,11 +81,25 @@ fn global_prices(g: &[Vec<Edge>], p: &mut [i128], excess: &[i64],
     Ok(())
 }
 
+fn assignment_labels(g: &[Vec<Edge>], n: usize) -> Result<Vec<usize>, &'static str> {
+    let mut labels = Vec::with_capacity(n);
+    for edges in &g[..n] {
+        let mut chosen = edges.iter().filter(|e| e.cap == 0);
+        let e = chosen.next().ok_or("missing assignment")?;
+        if chosen.next().is_some() { return Err("multiple assignments"); }
+        labels.push(e.to-n);
+    }
+    Ok(labels)
+}
+
+type Checkpoint = Option<(Vec<usize>, Vec<i128>)>;
+
 // Scaling by 2 min(n,k)+1 makes final 1-optimality sufficient for
 // integer optimality: a simple residual cycle contains at most 2 min(n,k) arcs.
 fn optimize(
     g: &mut [Vec<Edge>], p: &mut [i128], n: usize,
     mut eps: i128, stop: i128, work: &mut u64, limit: u64,
+    save_phases: bool, checkpoint: &mut Checkpoint,
 ) -> Result<Vec<usize>, &'static str> {
     let v = g.len();
     let mut excess = vec![0i64; v];
@@ -143,17 +157,20 @@ fn optimize(
                 } else { cur[u] += 1; }
             }
         }
+        if excess.iter().any(|&x| x != 0) { return Err("nonzero residual excess"); }
         if eps == stop { break; }
+        if save_phases {
+            // Reserve a complete edge scan before copying a feasible phase.
+            let edges = g[..n].iter().map(|row| row.len() as u64).sum::<u64>();
+            if edges > limit-*work {
+                *work = limit;
+                return Err("work limit");
+            }
+            *work += edges;
+            *checkpoint = Some((assignment_labels(g,n)?, p.to_vec()));
+        }
     }
-    if excess.iter().any(|&x| x != 0) { return Err("nonzero residual excess"); }
-    let mut labels = Vec::with_capacity(n);
-    for edges in &g[..n] {
-        let mut chosen = edges.iter().filter(|e| e.cap == 0);
-        let e = chosen.next().ok_or("missing assignment")?;
-        if chosen.next().is_some() { return Err("multiple assignments"); }
-        labels.push(e.to-n);
-    }
-    Ok(labels)
+    assignment_labels(g,n)
 }
 
 #[pyclass]
@@ -219,7 +236,7 @@ impl TransportGraph {
     }
 
     fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool, tolerance: f64,
-           seed: Option<&[f64]>)
+           seed: Option<&[f64]>, save_phases: bool)
         -> Result<(Option<Vec<usize>>, Vec<f64>, u64), &'static str> {
         if !tolerance.is_finite() || !(0.0..=1e12).contains(&tolerance)
             || limit == 0 || limit > 1_000_000_000_000 || cost.len() != self.edges
@@ -281,7 +298,9 @@ impl TransportGraph {
             }
         }
         let mut work = 0;
-        match optimize(&mut self.g, &mut self.p, self.n, eps, stop, &mut work, limit) {
+        let mut checkpoint = None;
+        match optimize(&mut self.g, &mut self.p, self.n, eps, stop, &mut work, limit,
+                       save_phases, &mut checkpoint) {
             Ok(z) => {
                 self.labels.clone_from(&z);
                 let prices = (0..self.k)
@@ -292,6 +311,17 @@ impl TransportGraph {
             Err(e) => {
                 // A failed solve may have an infeasible residual flow. Restore
                 // the last completed feasible assignment before allowing reuse.
+                if e == "work limit" {
+                    if let Some((z, p)) = checkpoint {
+                        self.labels.clone_from(&z);
+                        self.restore();
+                        self.p = p;
+                        let prices = (0..self.k)
+                            .map(|j| (self.p[self.n+j]-self.p[self.n]) as f64 / scale as f64)
+                            .collect();
+                        return Ok((Some(z), prices, work));
+                    }
+                }
                 self.restore();
                 if e == "work limit" { Ok((None, Vec::new(), work)) } else { Err(e) }
             }
@@ -328,14 +358,14 @@ impl TransportGraph {
         py.allow_threads(move || Self::build(&ptr, &dst, &initial, k)).map_err(error)
     }
 
-    #[pyo3(signature = (cost, work_limit, warm_prices=true, tolerance=0.0, seed=None))]
+    #[pyo3(signature = (cost, work_limit, warm_prices=true, tolerance=0.0, seed=None, save_phases=false))]
     fn solve_array<'py>(
         &mut self, py: Python<'py>, cost: PyReadonlyArray1<'py, i64>,
-        work_limit: u64, warm_prices: bool, tolerance: f64, seed: Option<Vec<f64>>,
+        work_limit: u64, warm_prices: bool, tolerance: f64, seed: Option<Vec<f64>>, save_phases: bool,
     ) -> PyResult<(Option<Bound<'py, PyArray1<i64>>>, Bound<'py, PyArray1<f64>>, u64)> {
         let cost: Vec<i64> = cost.as_array().iter().copied().collect();
         let (labels, prices, work) = py.allow_threads(
-            move || self.run(&cost, work_limit, warm_prices, tolerance, seed.as_deref())
+            move || self.run(&cost, work_limit, warm_prices, tolerance, seed.as_deref(), save_phases)
         ).map_err(error)?;
         let labels = labels.map(|z| {
             z.into_iter().map(|j| j as i64).collect::<Vec<_>>().into_pyarray(py)
@@ -346,7 +376,7 @@ impl TransportGraph {
     #[pyo3(signature = (cost, work_limit, warm_prices=true))]
     fn solve(&mut self, py: Python<'_>, cost: Vec<i64>, work_limit: u64, warm_prices: bool)
         -> PyResult<(Option<Vec<usize>>, Vec<f64>, u64)> {
-        py.allow_threads(move || self.run(&cost, work_limit, warm_prices, 0.0, None)).map_err(error)
+        py.allow_threads(move || self.run(&cost, work_limit, warm_prices, 0.0, None, false)).map_err(error)
     }
 }
 
@@ -357,7 +387,7 @@ fn transport(
 ) -> PyResult<(Vec<usize>, Vec<f64>, u64)> {
     py.allow_threads(move || {
         let mut graph = TransportGraph::build(&ptr, &dst, &initial, k)?;
-        let (z, prices, work) = graph.run(&cost, work_limit, false, 0.0, None)?;
+        let (z, prices, work) = graph.run(&cost, work_limit, false, 0.0, None, false)?;
         Ok((z.ok_or("work limit")?, prices, work))
     }).map_err(error)
 }

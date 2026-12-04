@@ -246,3 +246,14 @@ python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 \
     --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 \
     --work-limit 12000000000
 ```
+
+
+Staged vector optimization retains the latest completed feasible
+epsilon-scaling phase if a subsequent phase exhausts the work allowance.
+The sparse interface enables the same behavior with `save_phases=True`.
+Recovered phase assignments are checked for capacity and migration
+feasibility; their potentials are evaluated against the original costs.
+This does not certify penalized integer optimality. The checkpoint edge
+scan counts toward native work, while allocation and potential copying,
+like other setup operations, are outside that work count. A retained
+phase counts as one returned penalized assignment in `flow_solves`.

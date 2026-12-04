@@ -506,3 +506,71 @@ def test_seeded_transport_work_limit():
     graph = TransportGraph.from_arrays(ptr, dst, old, 2)
     assert graph.solve_array(costs, 1, seed=[0.0, 1.0])[0] is None
     assert graph.solve_array(costs, 100000, seed=[0.0, 1.0])[0].tolist() == [1, 0]
+
+
+def test_transport_phase_checkpoint():
+    from imci.assign._native import TransportGraph
+
+    rng = np.random.default_rng(42)
+    n, k = 40, 8
+    old = np.arange(n, dtype=np.int64) % k
+    ptr = np.arange(0, n*k+1, k, dtype=np.int64)
+    dst = np.tile(np.arange(k, dtype=np.int64), n)
+    costs = rng.integers(-100000, 100001, n*k, dtype=np.int64)
+    reference = TransportGraph.from_arrays(ptr, dst, old, k)
+    exact, _, total = reference.solve_array(costs, 10000000)
+    assert exact is not None
+    optimum = costs.reshape(n, k)[np.arange(n), exact].sum()
+    cap = np.bincount(old, minlength=k)
+    found = False
+    for limit in (total//4, total//2, total*3//4):
+        graph = TransportGraph.from_arrays(ptr, dst, old, k)
+        plain, _, used = graph.solve_array(costs, limit)
+        assert plain is None and used == limit
+        z, potential, used = graph.solve_array(costs, limit, save_phases=True)
+        assert used == limit
+        if z is None:
+            continue
+        found = True
+        assert np.array_equal(np.bincount(z, minlength=k), cap)
+        objective = costs.reshape(n, k)[np.arange(n), z].sum()
+        bound = (costs.reshape(n, k)-potential).min(axis=1).sum()+potential@cap
+        assert bound <= optimum+1e-8 <= objective+1e-8
+        final, _, _ = graph.solve_array(costs, 10000000)
+        assert costs.reshape(n, k)[np.arange(n), final].sum() == optimum
+    assert found
+
+
+def test_transport_checkpoint_before_first_phase():
+    from imci.assign._native import TransportGraph
+
+    ptr = np.array([0, 2, 4], dtype=np.int64)
+    dst = np.array([0, 1, 0, 1], dtype=np.int64)
+    old = np.array([0, 1], dtype=np.int64)
+    costs = np.array([4, 0, 0, 4], dtype=np.int64)
+    graph = TransportGraph.from_arrays(ptr, dst, old, 2)
+    z, p, work = graph.solve_array(costs, 1, save_phases=True)
+    assert z is None and p.size == 0 and work == 1
+    assert graph.solve_array(costs, 100000)[0].tolist() == [1, 0]
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_sparse_checkpoint_bounds(seed):
+    import itertools
+
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    old = np.arange(n, dtype=np.int64) % k
+    a = rng.integers(1, 5, n)
+    d = rng.normal(size=(n, k))*100
+    budget = 5
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(n), z].sum() for z in feasible)
+    r = solve_sparse(np.arange(0, n*k+1, k), np.tile(np.arange(k), n),
+                     d.ravel(), old, a, [2]*k, budget,
+                     save_phases=True, recover_cycles=True, work_limit=3000)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert r.work <= 3000

@@ -74,7 +74,7 @@ def solve_sparse(
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
     gap_target=None, recover_cycles=False, transport_tolerance=0.0,
     multiplier_search="bisection", initial_solution=None, initial_multiplier=None,
-    initial_potential=None, rescale_potentials=False,
+    initial_potential=None, rescale_potentials=False, save_phases=False,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -96,6 +96,8 @@ def solve_sparse(
     the historical assignment, migration costs or initial objective.
     initial_potential supplies destination potentials in original cost units.
     rescale_potentials transfers potentials when integer cost scales change.
+    save_phases retains the last feasible scaling phase on work exhaustion.
+    flow_solves counts returned penalized assignments, including a retained phase.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -202,7 +204,7 @@ def solve_sparse(
                 seed = scaled.tolist()
         z, v, used = graph.solve_array(
             integer_cost, work_limit - work, warm_prices,
-            min(1e12, transport_tolerance * scale), seed,
+            min(1e12, transport_tolerance * scale), seed, save_phases,
         )
         work += used
         if z is None:
@@ -252,6 +254,8 @@ def solve_sparse(
         if (gap_target is not None and lower <= upper
                 and _normalized_gap(upper, lower, initial_objective) <= gap_target):
             raise _GapReached
+        if save_phases and work >= work_limit:
+            raise RuntimeError("work limit")
         return m
 
     def bisect(lo, hi, first=None):
