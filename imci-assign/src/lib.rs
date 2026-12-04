@@ -1,3 +1,5 @@
+mod vectors;
+
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use std::cmp::Reverse;
@@ -289,6 +291,7 @@ fn transport(
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<TransportGraph>()?;
+    m.add_class::<vectors::VectorCosts>()?;
     m.add_function(wrap_pyfunction!(transport,m)?)?;
     Ok(())
 }

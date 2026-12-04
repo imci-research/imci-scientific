@@ -33,6 +33,30 @@ indices in each row. Each row has one assignment. Destination occupancies
 are exact. The initial assignment must be feasible and present in the graph.
 The migration budget counts the sum of integer weights of reassigned rows.
 
+## Vector assignment
+
+```python
+from imci.assign import build_candidates, solve_vectors
+
+x = [[0.], [10.]]
+centers = [[10.], [0.]]
+graph = build_candidates(x, centers, [0, 1], candidate_count=1)
+result = solve_vectors(
+    x, centers, [0, 1], [1, 1], [1, 1], 2,
+    candidate_count=1, max_rounds=3,
+)
+```
+
+The vector interface uses squared Euclidean distances. A native exhaustive
+scan retains the nearest candidates and historical destination of each row
+without allocating a dense distance matrix. Subsequent scans use the
+restricted solver's dual potentials and migration multiplier to expand
+the graph. The returned lower bound covers all supplied centers;
+`restricted_lower_bound` refers only to the last solved graph.
+The search may terminate before reaching the requested full-domain gap.
+The distance scans take O(N K d) arithmetic per round and are not covered
+by the transportation work limit.
+
 ## Methods and scope
 
 The native backend uses cost-scaling push–relabel with global dual-potential

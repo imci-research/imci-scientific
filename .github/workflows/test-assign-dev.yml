@@ -32,6 +32,10 @@ jobs:
         if: success() || failure()
         working-directory: imci-assign
         run: .venv/bin/python benchmarks/compare_transport.py --output transport.csv
+      - name: Vector candidate benchmarks
+        if: success() || failure()
+        working-directory: imci-assign
+        run: .venv/bin/python benchmarks/vectors.py --output vectors.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -39,4 +43,5 @@ jobs:
           path: |
             imci-assign/benchmark.csv
             imci-assign/transport.csv
+            imci-assign/vectors.csv
           if-no-files-found: error

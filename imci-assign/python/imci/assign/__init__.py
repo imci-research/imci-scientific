@@ -1,6 +1,6 @@
 """Sparse fixed-capacity assignment with a weighted migration budget."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import operator
 
@@ -8,7 +8,8 @@ import numpy as np
 
 from ._native import TransportGraph
 
-__all__ = ["AssignmentResult", "solve_sparse"]
+__all__ = ["AssignmentResult", "CandidateGraph", "VectorAssignmentResult",
+           "build_candidates", "solve_sparse", "solve_vectors"]
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,8 @@ class AssignmentResult:
     flow_solves: int
     work: int
     initial_objective: float
+    dual_potential: np.ndarray = field(repr=False, compare=False)
+    multiplier: float
 
     @property
     def normalized_gap(self):
@@ -122,6 +125,8 @@ def solve_sparse(
     upper = float(d[edge_ids].sum())
     initial_objective = upper
     lower = float(np.minimum.reduceat(d, ptr[:-1]).sum())
+    dual_potential = np.zeros(k, dtype=np.float64)
+    multiplier = 0.0
     if not np.isfinite([upper, lower]).all():
         raise ValueError("objective overflow")
 
@@ -131,7 +136,7 @@ def solve_sparse(
     status = "multiplier_limit"
 
     def run(lam):
-        nonlocal best, upper, lower, migration, solves, work
+        nonlocal best, upper, lower, migration, solves, work, dual_potential, multiplier
         q = d + lam * r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
@@ -160,7 +165,9 @@ def solve_sparse(
         bound = float(terms.sum() + potential @ cap - lam * budget)
         if not np.isfinite(bound):
             raise ValueError("bound overflow")
-        lower = max(lower, bound)
+        if bound > lower:
+            lower = bound
+            dual_potential, multiplier = potential.copy(), lam
         if (gap_target is not None and lower <= upper
                 and _normalized_gap(upper, lower, initial_objective) <= gap_target):
             raise _GapReached
@@ -217,6 +224,11 @@ def solve_sparse(
     if lower > upper + 1e-8 * max(1.0, abs(upper), abs(lower)):
         raise RuntimeError("numerical bound exceeds feasible objective")
     best.flags.writeable = False
+    dual_potential.flags.writeable = False
     return AssignmentResult(
         best, upper, migration, lower, status, solves, work, initial_objective,
+        dual_potential, multiplier,
     )
+
+
+from ._vectors import CandidateGraph, VectorAssignmentResult, build_candidates, solve_vectors

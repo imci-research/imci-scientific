@@ -1,0 +1,178 @@
+"""Squared-Euclidean candidate graphs and full-domain numerical bounds."""
+
+from dataclasses import dataclass
+import math
+import operator
+
+import numpy as np
+
+from . import _ints, _normalized_gap, solve_sparse
+from ._native import VectorCosts
+
+
+@dataclass(frozen=True)
+class CandidateGraph:
+    indptr: np.ndarray
+    indices: np.ndarray
+    costs: np.ndarray
+
+    @property
+    def edges(self):
+        return len(self.indices)
+
+
+@dataclass(frozen=True)
+class VectorAssignmentResult:
+    labels: np.ndarray
+    objective: float
+    initial_objective: float
+    lower_bound: float
+    restricted_lower_bound: float
+    migration: int
+    status: str
+    rounds: int
+    flow_solves: int
+    work: int
+    graph: CandidateGraph
+
+    @property
+    def normalized_gap(self):
+        return _normalized_gap(self.objective, self.lower_bound, self.initial_objective)
+
+
+def _problem(x, centers, initial, migration_costs):
+    x = np.asarray(x, dtype=np.float64)
+    centers = np.asarray(centers, dtype=np.float64)
+    old = _ints(initial, "initial")
+    a = _ints(migration_costs, "migration_costs")
+    if (
+        x.ndim != 2 or centers.ndim != 2 or not len(x) or not len(centers)
+        or x.shape[1] == 0 or x.shape[1] != centers.shape[1]
+        or old.shape != (len(x),) or a.shape != old.shape
+        or np.any(old < 0) or np.any(old >= len(centers))
+        or np.any(a < 0) or sum(map(int, a)) > 2**53
+    ):
+        raise ValueError("invalid vector inputs")
+    model = VectorCosts(x, centers, old.tolist(), a.astype(np.float64).tolist())
+    return model, old, a, len(centers)
+
+
+def _scan(model, width, potential, multiplier):
+    ptr, dst, costs, lower = model.scan(width, potential.tolist(), multiplier)
+    arrays = [np.asarray(ptr, dtype=np.int64), np.asarray(dst, dtype=np.int64),
+              np.asarray(costs, dtype=np.float64)]
+    for arr in arrays:
+        arr.flags.writeable = False
+    return CandidateGraph(*arrays), lower
+
+
+def build_candidates(x, centers, initial, *, candidate_count=8):
+    """Return exact nearest candidates plus each historical destination.
+
+    Ties are resolved by destination index; each CSR row is sorted by index.
+    Distances are squared Euclidean. No dense distance matrix is allocated.
+    """
+    old = _ints(initial, "initial")
+    model, _, _, k = _problem(x, centers, old, np.zeros(len(old), dtype=np.int64))
+    width = operator.index(candidate_count)
+    if not 1 <= width <= k:
+        raise ValueError("candidate_count must be between 1 and the number of centers")
+    graph, _ = _scan(model, width, np.zeros(k), 0.0)
+    return graph
+
+
+def _union(a, b):
+    n = len(a.indptr) - 1
+    rows = np.concatenate([
+        np.repeat(np.arange(n), np.diff(a.indptr)),
+        np.repeat(np.arange(n), np.diff(b.indptr)),
+    ])
+    dst = np.concatenate([a.indices, b.indices])
+    costs = np.concatenate([a.costs, b.costs])
+    order = np.lexsort((dst, rows))
+    rows, dst, costs = rows[order], dst[order], costs[order]
+    keep = np.r_[True, (rows[1:] != rows[:-1]) | (dst[1:] != dst[:-1])]
+    rows, dst, costs = rows[keep], dst[keep], costs[keep]
+    ptr = np.r_[0, np.cumsum(np.bincount(rows, minlength=n))]
+    for arr in (ptr, dst, costs):
+        arr.flags.writeable = False
+    return CandidateGraph(ptr, dst, costs)
+
+
+def solve_vectors(
+    x, centers, initial, migration_costs, capacity, budget, *,
+    candidate_count=8, max_rounds=3, gap_target=0.005,
+    bisections=24, work_limit=100_000_000, warm_prices=True,
+):
+    """Solve fixed-center assignment with adaptive sparse candidate expansion.
+
+    Each round prices all centers using the restricted solver's dual witness.
+    The returned lower_bound covers the entire supplied center set, whereas
+    restricted_lower_bound refers only to the last solved candidate graph.
+    Bounds are numerical, not interval certificates. The work limit covers
+    native transportation operations across rounds, not distance scans.
+    """
+    model, old, a, k = _problem(x, centers, initial, migration_costs)
+    cap = _ints(capacity, "capacity")
+    budget = operator.index(budget)
+    width = operator.index(candidate_count)
+    max_rounds = operator.index(max_rounds)
+    work_limit = operator.index(work_limit)
+    bisections = operator.index(bisections)
+    if gap_target is not None:
+        gap_target = float(gap_target)
+        if not math.isfinite(gap_target) or not 0 <= gap_target < 1:
+            raise ValueError("gap_target must be in [0, 1)")
+    if (
+        not 1 <= width <= k or not 1 <= max_rounds <= 128
+        or not 1 <= work_limit <= 10**12 or not 1 <= bisections <= 128
+        or cap.shape != (k,) or np.any(cap < 0)
+        or not np.array_equal(np.bincount(old, minlength=k), cap)
+        or not 0 <= budget <= 2**53
+    ):
+        raise ValueError("invalid vector assignment controls")
+    graph, lower = _scan(model, width, np.zeros(k), 0.0)
+    best = None
+    work = solves = 0
+    status = "round_limit"
+    for round_index in range(1, max_rounds + 1):
+        result = solve_sparse(
+            graph.indptr, graph.indices, graph.costs, old, a, cap, budget,
+            bisections=bisections, work_limit=work_limit-work,
+            warm_prices=warm_prices, gap_target=gap_target,
+        )
+        work += result.work
+        solves += result.flow_solves
+        if best is None or result.objective < best.objective:
+            best = result
+
+        candidate, row_bound = _scan(
+            model, width, result.dual_potential, result.multiplier,
+        )
+        bound = float(
+            row_bound + result.dual_potential @ cap - result.multiplier*budget
+        )
+        if not math.isfinite(bound):
+            raise ValueError("full-domain bound overflow")
+        lower = max(lower, bound)
+        if lower > best.objective + 1e-8*max(1.0, abs(lower), abs(best.objective)):
+            raise RuntimeError("full-domain numerical bound exceeds feasible objective")
+        if (gap_target is not None and lower <= best.objective
+                and _normalized_gap(best.objective, lower, best.initial_objective) <= gap_target):
+            status = "gap_target"
+            break
+        if work >= work_limit:
+            status = "work_limit"
+            break
+        if round_index == max_rounds:
+            break
+        expanded = _union(graph, candidate)
+        if expanded.edges == graph.edges:
+            status = "no_new_edges"
+            break
+        graph = expanded
+
+    return VectorAssignmentResult(
+        best.labels, best.objective, best.initial_objective, lower,
+        result.lower_bound, best.migration, status, round_index, solves, work, graph,
+    )
