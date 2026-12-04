@@ -76,7 +76,8 @@ fn global_prices(g: &[Vec<Edge>], p: &mut [i128], excess: &[i64],
     Ok(())
 }
 
-// Feasible-flow epsilon scaling. Integer costs are multiplied by V+1.
+// Scaling by 2 min(n,k)+1 makes final 1-optimality sufficient for
+// integer optimality: a simple residual cycle contains at most 2 min(n,k) arcs.
 fn optimize(
     g: &mut [Vec<Edge>], p: &mut [i128], n: usize,
     mut eps: i128, work: &mut u64, limit: u64,
@@ -211,7 +212,7 @@ impl TransportGraph {
             || cost.iter().any(|&c| !(-1_000_000_000_000..=1_000_000_000_000).contains(&c)) {
             return Err("invalid costs or controls");
         }
-        let scale = self.g.len() as i128 + 1;
+        let scale = 2 * self.n.min(self.k) as i128 + 1;
         if !warm_prices {
             self.p.fill(0);
         } else {

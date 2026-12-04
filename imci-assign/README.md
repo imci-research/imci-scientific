@@ -1,52 +1,69 @@
 # IMCI Assign
 
-Development candidate for sparse assignment with exact occupancies and one
-weighted historical reassignment budget. Not released.
+Sparse assignment with fixed destination occupancies and a weighted
+reassignment budget.
+
+## Installation
+
+Requires CPython 3.10–3.13 and a Rust toolchain for source builds.
+
+```sh
+python -m pip install .
+```
+
+## Usage
 
 ```python
 from imci.assign import solve_sparse
 
-r = solve_sparse(
-    [0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
-    [0, 1], [1, 1], [1, 1], 2,
+result = solve_sparse(
+    indptr=[0, 2, 4],
+    indices=[0, 1, 0, 1],
+    costs=[4., 0., 0., 4.],
+    initial=[0, 1],
+    migration_costs=[1, 1],
+    capacity=[1, 1],
+    budget=2,
 )
-print(r.labels, r.objective, r.lower_bound, r.migration)
+print(result.labels, result.objective, result.lower_bound)
 ```
 
-CSR destinations must be sorted and unique within rows. An initially feasible
-assignment is mandatory. The budget counts integer costs of changed rows.
-The solver returns a feasible incumbent and a numerical lower bound over
-the supplied graph. It does not claim exact budget-constrained optimality.
-Negative finite assignment costs are permitted. Native penalized costs are
-rounded; bounds are recomputed from original floating-point costs. Bounds
-are not interval certificates. The work limit counts native optimization
-operations, not seconds; interrupted native optimization work is included.
-Graph construction and cost updates are not counted.
+The cost graph is supplied in CSR format with sorted, unique destination
+indices in each row. Each row has one assignment. Destination occupancies
+are exact. The initial assignment must be feasible and present in the graph.
+The migration budget counts the sum of integer weights of reassigned rows.
 
-The native solver uses epsilon-scaling push-relabel on a bipartite residual
-network. There are no replicated capacity slots. Current Python-to-Rust
-transfer uses vectors; graph topology and the last feasible flow persist
-across multiplier solves. Price warm starts are optional (warm_prices=False
-resets prices). Interrupted solves restore the last feasible flow. Vector
-pricing, variable occupancy bounds and CUDA are not implemented.
+## Methods and scope
 
-Development: CPython 3.10–3.13, Rust, NumPy, maturin and pytest.
+The native backend uses cost-scaling push–relabel with global dual-potential
+updates on a bipartite residual network. Graph topology and feasible flow
+persist across Lagrangian multiplier solves. Set `warm_prices=False` to reset
+dual potentials between solves.
+
+The budget-constrained solver returns a feasible incumbent and a numerical
+lower bound on the supplied graph. Integer-rounded penalized costs are used
+in the native solver; bounds use the original floating-point costs. Bounds
+are not interval certificates. Budget-constrained integer optimality is
+not guaranteed. Negative finite assignment costs are supported.
+
+The work limit counts native optimization operations, including interrupted
+solves, but not graph construction or cost updates. An interrupted solve
+restores the last completed feasible flow. Status and work counts are
+returned with the incumbent.
+
+## Development
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
 python -m pip install -e '.[dev]'
 python -m pytest -q
+python benchmarks/scale.py
+python -m pip install ortools
+python benchmarks/compare_transport.py
 ```
 
-License: But Not Amazon License 1.0. See LICENSE. Release dependency locking
-and third-party notices must be completed before distribution.
+See [benchmark methods](benchmarks/README.md).
 
-Run the synthetic scaling benchmark with `python benchmarks/scale.py`.
+## License
 
-The native optimizer uses periodic global price updates based on reverse
-shortest paths to residual deficit nodes. The development scaling gate
-requires a completed solve and a normalized bound gap of at most 1% on
-its synthetic fixtures. `benchmarks/compare_transport.py` compares the
-unconstrained integer transportation subproblem against OR-Tools (an
-optional benchmark dependency, not a runtime dependency).
+Distributed under the [But Not Amazon License, version 1.0](LICENSE)
+(`LicenseRef-BNA-1.0`). This development package is not released.

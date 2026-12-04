@@ -1,0 +1,23 @@
+# Benchmarks
+
+Both scripts use seeded synthetic cyclic candidate graphs. Every row has five
+distinct destinations including its initial destination. Initial occupancies
+are preserved. Integer assignment costs are sampled uniformly from 0 to 999
+and migration weights from 1 to 9.
+
+`scale.py` measures end-to-end budgeted assignment, including graph
+construction, multiplier search and bound evaluation, with and without
+dual-potential warm starts. The budget is 20% of the total migration weight.
+The normalized gap is (U-L)/max(1,D_initial-L), where U is the incumbent
+objective and L is the numerical lower bound. The development acceptance
+gate requires at least one completed transportation solve and a gap of at
+most 0.01. The work allowance is explicit in the CSV; the default is 300
+million operations. CI uses 3 billion for the budgeted benchmark.
+
+`compare_transport.py` compares exact integer transportation objectives
+without a migration budget, including graph construction and result
+extraction. OR-Tools is an optional benchmark dependency. Its timings are
+not directly comparable with the budgeted solver's timings.
+
+These fixtures do not characterize performance on arbitrary graphs or
+real-world vector distributions.

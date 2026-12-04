@@ -4,7 +4,6 @@ import csv
 from time import perf_counter
 import numpy as np
 from imci.assign import solve_sparse
-from imci.assign._native import TransportGraph
 
 def instance(n,k,degree,seed):
     rng=np.random.default_rng(seed)
@@ -19,7 +18,8 @@ def instance(n,k,degree,seed):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",default="benchmark.csv")
-    parser.add_argument("--require-progress",action="store_true")
+    parser.add_argument("--require-progress", action="store_true")
+    parser.add_argument("--work-limit", type=int, default=300_000_000)
     args=parser.parse_args()
     rows=[]
     for n,k,degree in [(1024,64,5),(16384,256,5),(100000,1024,5)]:
@@ -28,7 +28,7 @@ def main():
         for warm in (False,True):
             t=perf_counter()
             result=solve_sparse(ptr,dst,d,old,a,cap,budget,bisections=16,
-                                work_limit=300_000_000,warm_prices=warm)
+                                work_limit=args.work_limit,warm_prices=warm)
             elapsed=perf_counter()-t
             assert np.array_equal(np.bincount(result.labels,minlength=k),cap)
             assert result.migration == a[result.labels!=old].sum() <= budget
@@ -40,7 +40,7 @@ def main():
             row=dict(n=n,k=k,edges=len(dst),warm_prices=warm,seconds=elapsed,
                      objective=result.objective,lower_bound=result.lower_bound,
                      migration=result.migration,budget=budget,gap=gap,status=result.status,
-                     work=result.work,flow_solves=result.flow_solves)
+                     work=result.work,work_limit=args.work_limit,flow_solves=result.flow_solves)
             rows.append(row)
             print(row,flush=True)
     with open(args.output,"w",newline="") as f:

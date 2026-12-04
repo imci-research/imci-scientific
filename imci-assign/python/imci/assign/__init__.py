@@ -1,10 +1,15 @@
 """Sparse fixed-capacity assignment with a weighted migration budget."""
+
 from dataclasses import dataclass
+import math
 import operator
+
 import numpy as np
+
 from ._native import TransportGraph
 
 __all__ = ["AssignmentResult", "solve_sparse"]
+
 
 @dataclass(frozen=True)
 class AssignmentResult:
@@ -16,6 +21,7 @@ class AssignmentResult:
     flow_solves: int
     work: int
 
+
 def _ints(value, name):
     v = np.asarray(value)
     if v.ndim != 1 or v.dtype.kind not in "iu":
@@ -24,13 +30,33 @@ def _ints(value, name):
         raise ValueError(f"{name} exceeds int64")
     return v.astype(np.int64, copy=True)
 
-def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
-                 budget, *, bisections=24, work_limit=100_000_000, warm_prices=True):
+
+def _integer_costs(q, rows, historical_edges, multiplier):
+    # Row translations leave the assignment objective unchanged up to a constant.
+    centered = q - q[historical_edges][rows]
+    if not np.isfinite(centered).all():
+        raise ValueError("centered cost overflow")
+    maximum = float(np.max(np.abs(centered)))
+    cap = min(1e6, 9e11 / max(1.0, maximum))
+    denominator = multiplier.as_integer_ratio()[1]
+    # Avoid an artificial 10^6 cost range on integral or dyadic inputs.
+    for scale in (1.0, float(min(denominator, 2**53))):
+        if scale <= cap:
+            scaled = centered * scale
+            if np.array_equal(scaled, np.rint(scaled)):
+                return scaled.astype(np.int64), scale
+    return np.rint(centered * cap).astype(np.int64), cap
+
+
+def solve_sparse(
+    indptr, indices, costs, initial, migration_costs, capacity, budget,
+    *, bisections=24, work_limit=100_000_000, warm_prices=True,
+):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
     The initial assignment must be feasible and present in the graph. Bounds
     apply only to supplied edges. Floating-point bounds are numerical.
-    Set warm_prices=False to reuse flow but reset dual prices between solves.
+    Set warm_prices=False to reset dual potentials between transport solves.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -42,16 +68,22 @@ def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
     bisections = operator.index(bisections)
     work_limit = operator.index(work_limit)
     n, k = len(old), len(cap)
-    if (not n or not k or n+k > 2**31-1 or len(ptr) != n+1 or
-        ptr[0] != 0 or ptr[-1] != len(dst) or np.any(ptr[1:] <= ptr[:-1]) or
-        d.shape != dst.shape or not np.isfinite(d).all() or
-        a.shape != old.shape or np.any(a < 0) or np.any(cap < 0) or
-        np.any(old < 0) or np.any(old >= k) or np.any(dst < 0) or np.any(dst >= k) or
-        sum(map(int, a)) > 2**53 or not 0 <= budget <= 2**53 or
-        not 1 <= bisections <= 128 or not 1 <= work_limit <= 10**12):
+    total_migration = sum(map(int, a))
+    if (
+        not n or not k or n + k > 2**31 - 1 or len(ptr) != n + 1
+        or ptr[0] != 0 or ptr[-1] != len(dst)
+        or np.any(ptr[1:] <= ptr[:-1])
+        or d.shape != dst.shape or not np.isfinite(d).all()
+        or a.shape != old.shape or np.any(a < 0) or np.any(cap < 0)
+        or np.any(old < 0) or np.any(old >= k)
+        or np.any(dst < 0) or np.any(dst >= k)
+        or total_migration > 2**53 or not 0 <= budget <= 2**53
+        or not 1 <= bisections <= 128 or not 1 <= work_limit <= 10**12
+    ):
         raise ValueError("invalid graph or solver controls")
     if not np.array_equal(np.bincount(old, minlength=k), cap):
         raise ValueError("initial assignment does not satisfy capacities")
+
     rows = np.repeat(np.arange(n), np.diff(ptr))
     same_row = rows[1:] == rows[:-1]
     if np.any((dst[1:] <= dst[:-1]) & same_row):
@@ -66,20 +98,23 @@ def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
     lower = float(np.minimum.reduceat(d, ptr[:-1]).sum())
     if not np.isfinite([upper, lower]).all():
         raise ValueError("objective overflow")
+
     migration = 0
     graph = TransportGraph(ptr.tolist(), dst.tolist(), old.tolist(), k)
     solves = work = 0
     status = "multiplier_limit"
+
     def run(lam):
         nonlocal best, upper, lower, migration, solves, work
-        q = d + lam*r
+        q = d + lam * r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
-        scale = min(1e6, 9e11/max(1., float(np.max(np.abs(q)))))
+        integer_cost, scale = _integer_costs(q, rows, edge_ids, lam)
         if work >= work_limit:
             raise RuntimeError("work limit")
-        z, v, used = graph.solve(np.rint(q*scale).astype(np.int64).tolist(),
-                                 work_limit-work, warm_prices)
+        z, v, used = graph.solve(
+            integer_cost.tolist(), work_limit - work, warm_prices,
+        )
         work += used
         if z is None:
             raise RuntimeError("work limit")
@@ -94,37 +129,61 @@ def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
         m = int(a[z != old].sum())
         if m <= budget and obj < upper:
             best, upper, migration = z.copy(), obj, m
-        prices = np.asarray(v)/scale
-        terms = np.minimum.reduceat(q-prices[dst], ptr[:-1])
-        bound = float(terms.sum() + prices @ cap - lam*budget)
+        potential = np.asarray(v) / scale
+        terms = np.minimum.reduceat(q - potential[dst], ptr[:-1])
+        bound = float(terms.sum() + potential @ cap - lam * budget)
         if not np.isfinite(bound):
             raise ValueError("bound overflow")
         lower = max(lower, bound)
         return m
+
+    def bisect(lo, hi):
+        for _ in range(bisections):
+            mid = lo + (hi - lo) / 2
+            if mid == lo or mid == hi:
+                break
+            if run(mid) > budget:
+                lo = mid
+            else:
+                hi = mid
+        return lo
+
     try:
-        if run(0.) <= budget:
+        # Positive migration costs permit an explicit feasible multiplier:
+        # at lambda >= max((d_old-d_new)/a), old is row-wise optimal.
+        if budget < total_migration and np.all(a > 0) and np.any(~orig):
+            ratios = (d[edge_ids][rows[~orig]] - d[~orig]) / r[~orig]
+            hi = max(1.0, float(np.max(ratios)))
+            if not math.isfinite(hi):
+                raise ValueError("multiplier overflow")
+            # A power-of-two bracket preserves dyadic multiplier precision.
+            _, exp = math.frexp(hi)
+            if exp < 1024:
+                hi = math.ldexp(1.0, exp)
+            lo = bisect(0.0, hi)
+            if lo == 0.0:
+                status = (
+                    "unconstrained_feasible" if run(0.0) <= budget
+                    else "multiplier_limit"
+                )
+            else:
+                status = "bracketed"
+        elif run(0.0) <= budget:
             status = "unconstrained_feasible"
         else:
-            lo, hi = 0., 1.
+            lo, hi = 0.0, 1.0
             for _ in range(64):
                 if run(hi) <= budget:
+                    bisect(lo, hi)
+                    status = "bracketed"
                     break
-                lo, hi = hi, hi*2
-            else:
-                hi = None
-            if hi is not None:
-                for _ in range(bisections):
-                    mid = (lo+hi)/2
-                    if run(mid) > budget:
-                        lo = mid
-                    else:
-                        hi = mid
-                status = "bracketed"
+                lo, hi = hi, hi * 2
     except RuntimeError as exc:
         if str(exc) != "work limit":
             raise
         status = "work_limit"
-    if lower > upper + 1e-8*max(1., abs(upper), abs(lower)):
+
+    if lower > upper + 1e-8 * max(1.0, abs(upper), abs(lower)):
         raise RuntimeError("numerical bound exceeds feasible objective")
     best.flags.writeable = False
     return AssignmentResult(best, upper, migration, lower, status, solves, work)

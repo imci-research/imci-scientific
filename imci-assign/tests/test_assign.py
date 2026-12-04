@@ -119,3 +119,32 @@ def test_disconnected_residual_components():
     dst=[0,1,0,1,2,3]
     z,_,_=transport(ptr,dst,[10,0,0,10,7,9],old,4,1000000)
     assert z == [1,0,2,3]
+
+def test_integer_cost_scaling():
+    from imci.assign import _integer_costs
+    q = np.array([4., 1., 8., 2.])
+    rows = np.array([0, 0, 1, 1])
+    old = np.array([0, 3])
+    scaled, factor = _integer_costs(q, rows, old, 0.0)
+    assert factor == 1
+    assert np.array_equal(scaled, [0, -3, 6, 0])
+    q[1] = 1.125
+    scaled, factor = _integer_costs(q, rows, old, 0.125)
+    assert factor == 8
+    assert np.array_equal(scaled, [0, -23, 48, 0])
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_positive_cost_bracket(seed):
+    d, a, old, ptr, dst = instance(seed)
+    a = a + 1
+    budget = int(a.sum() // 3)
+    r = solve_sparse(ptr, dst, d.ravel(), old, a, [2, 2, 2], budget)
+    feasible = [
+        p for p in set(itertools.permutations(old))
+        if a[np.asarray(p) != old].sum() <= budget
+    ]
+    opt = min(d[np.arange(len(old)), p].sum() for p in feasible)
+    assert np.array_equal(np.bincount(r.labels, minlength=3), [2, 2, 2])
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert r.lower_bound <= opt + 1e-7 <= r.objective + 1e-7
