@@ -218,7 +218,8 @@ impl TransportGraph {
         self.p.fill(0);
     }
 
-    fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool, tolerance: f64)
+    fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool, tolerance: f64,
+           seed: Option<&[f64]>)
         -> Result<(Option<Vec<usize>>, Vec<f64>, u64), &'static str> {
         if !tolerance.is_finite() || !(0.0..=1e12).contains(&tolerance)
             || limit == 0 || limit > 1_000_000_000_000 || cost.len() != self.edges
@@ -227,7 +228,19 @@ impl TransportGraph {
         }
         let scale = 2 * self.n.min(self.k) as i128 + 1;
         let stop = ((tolerance * scale as f64).ceil() as i128).max(1);
-        if !warm_prices {
+        if let Some(seed) = seed {
+            if seed.len() != self.k || seed.iter().any(|v| !v.is_finite()) {
+                return Err("invalid initial potentials");
+            }
+            let dest = seed.iter().map(|&v| (v-seed[0])*scale as f64)
+                .collect::<Vec<_>>();
+            if dest.iter().any(|v| !v.is_finite() || v.abs() > (1u128 << 100) as f64) {
+                return Err("initial potential overflow");
+            }
+            for (p, value) in self.p[self.n..].iter_mut().zip(dest) {
+                *p = value.round() as i128;
+            }
+        } else if !warm_prices {
             self.p.fill(0);
         } else {
             // Center prices before reusing them; differences are unchanged.
@@ -240,15 +253,31 @@ impl TransportGraph {
         let mut pos = 0;
         let mut eps = 1i128;
         for i in 0..self.n {
+            let mut minimum = i128::MAX;
+            let mut chosen = None;
             for ix in 0..self.g[i].len() {
                 let e = self.g[i][ix];
                 let c = i128::from(cost[pos]) * scale;
                 pos += 1;
                 self.g[i][ix].cost = c;
                 self.g[e.to][e.rev].cost = -c;
-                let r = c + self.p[i] - self.p[e.to];
-                let residual = if e.cap > 0 { r } else { -r };
-                eps = eps.max(-residual);
+                if seed.is_some() {
+                    let q = c-self.p[e.to];
+                    minimum = minimum.min(q);
+                    if e.cap == 0 { chosen = Some(q); }
+                } else {
+                    let r = c + self.p[i] - self.p[e.to];
+                    let residual = if e.cap > 0 { r } else { -r };
+                    eps = eps.max(-residual);
+                }
+            }
+            if seed.is_some() {
+                let chosen = chosen.ok_or("missing assignment")?;
+                let gap = chosen-minimum;
+                // Balance the violations on the chosen reverse arc and
+                // the cheapest forward arc using the row potential.
+                self.p[i] = -chosen+gap/2;
+                eps = eps.max((gap+1)/2);
             }
         }
         let mut work = 0;
@@ -299,14 +328,14 @@ impl TransportGraph {
         py.allow_threads(move || Self::build(&ptr, &dst, &initial, k)).map_err(error)
     }
 
-    #[pyo3(signature = (cost, work_limit, warm_prices=true, tolerance=0.0))]
+    #[pyo3(signature = (cost, work_limit, warm_prices=true, tolerance=0.0, seed=None))]
     fn solve_array<'py>(
         &mut self, py: Python<'py>, cost: PyReadonlyArray1<'py, i64>,
-        work_limit: u64, warm_prices: bool, tolerance: f64,
+        work_limit: u64, warm_prices: bool, tolerance: f64, seed: Option<Vec<f64>>,
     ) -> PyResult<(Option<Bound<'py, PyArray1<i64>>>, Bound<'py, PyArray1<f64>>, u64)> {
         let cost: Vec<i64> = cost.as_array().iter().copied().collect();
         let (labels, prices, work) = py.allow_threads(
-            move || self.run(&cost, work_limit, warm_prices, tolerance)
+            move || self.run(&cost, work_limit, warm_prices, tolerance, seed.as_deref())
         ).map_err(error)?;
         let labels = labels.map(|z| {
             z.into_iter().map(|j| j as i64).collect::<Vec<_>>().into_pyarray(py)
@@ -317,7 +346,7 @@ impl TransportGraph {
     #[pyo3(signature = (cost, work_limit, warm_prices=true))]
     fn solve(&mut self, py: Python<'_>, cost: Vec<i64>, work_limit: u64, warm_prices: bool)
         -> PyResult<(Option<Vec<usize>>, Vec<f64>, u64)> {
-        py.allow_threads(move || self.run(&cost, work_limit, warm_prices, 0.0)).map_err(error)
+        py.allow_threads(move || self.run(&cost, work_limit, warm_prices, 0.0, None)).map_err(error)
     }
 }
 
@@ -328,7 +357,7 @@ fn transport(
 ) -> PyResult<(Vec<usize>, Vec<f64>, u64)> {
     py.allow_threads(move || {
         let mut graph = TransportGraph::build(&ptr, &dst, &initial, k)?;
-        let (z, prices, work) = graph.run(&cost, work_limit, false, 0.0)?;
+        let (z, prices, work) = graph.run(&cost, work_limit, false, 0.0, None)?;
         Ok((z.ok_or("work limit")?, prices, work))
     }).map_err(error)
 }

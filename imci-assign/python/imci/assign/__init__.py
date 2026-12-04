@@ -74,6 +74,7 @@ def solve_sparse(
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
     gap_target=None, recover_cycles=False, transport_tolerance=0.0,
     multiplier_search="bisection", initial_solution=None, initial_multiplier=None,
+    initial_potential=None, rescale_potentials=False,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -93,6 +94,8 @@ def solve_sparse(
     initial_solution optionally supplies a feasible incumbent on the graph;
     initial_multiplier supplies a first search proposal. Neither changes
     the historical assignment, migration costs or initial objective.
+    initial_potential supplies destination potentials in original cost units.
+    rescale_potentials transfers potentials when integer cost scales change.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -168,6 +171,12 @@ def solve_sparse(
             raise ValueError("initial_solution objective overflow")
         if start_objective < upper:
             best, best_costs, upper, migration = start, start_costs, start_objective, start_migration
+    if initial_potential is not None:
+        initial_potential = np.asarray(initial_potential, dtype=np.float64)
+        if initial_potential.shape != (k,) or not np.isfinite(initial_potential).all():
+            raise ValueError("initial_potential must contain finite destination potentials")
+    previous_potential = initial_potential
+    previous_scale = None
     graph = TransportGraph.from_arrays(ptr, dst, best, k)
     solves = work = 0
     status = "multiplier_limit"
@@ -175,15 +184,25 @@ def solve_sparse(
 
     def run(lam):
         nonlocal best, best_costs, upper, lower, migration, solves, work, dual_potential, multiplier
+        nonlocal previous_potential, previous_scale
         q = d + lam * r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
         integer_cost, scale = _integer_costs(q, rows, edge_ids, lam)
         if work >= work_limit:
             raise RuntimeError("work limit")
+        seed = None
+        if previous_potential is not None and (
+            previous_scale is None or (rescale_potentials and warm_prices and scale != previous_scale)
+        ):
+            scaled = (previous_potential-previous_potential[0])*scale
+            # A poorly scaled hint is optional; fall back to cold potentials
+            # rather than making an otherwise feasible solve fail.
+            if np.isfinite(scaled).all() and np.max(np.abs(scaled)) <= 2.0**90:
+                seed = scaled.tolist()
         z, v, used = graph.solve_array(
             integer_cost, work_limit - work, warm_prices,
-            min(1e12, transport_tolerance * scale),
+            min(1e12, transport_tolerance * scale), seed,
         )
         work += used
         if z is None:
@@ -222,6 +241,7 @@ def solve_sparse(
                         best, upper, migration = recovered, recovered_objective, recovered_migration
                         best_costs = recovered_costs
         potential = np.asarray(v) / scale
+        previous_potential, previous_scale = potential, scale
         terms = np.minimum.reduceat(q - potential[dst], ptr[:-1])
         bound = float(terms.sum() + potential @ cap - lam * budget)
         if not np.isfinite(bound):
