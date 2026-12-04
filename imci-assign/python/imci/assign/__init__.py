@@ -72,7 +72,7 @@ def _integer_costs(q, rows, historical_edges, multiplier):
 def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
-    gap_target=None, recover_cycles=False,
+    gap_target=None, recover_cycles=False, transport_tolerance=0.0,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -83,6 +83,10 @@ def solve_sparse(
     gap (U-L)/(D_initial-L) meets the target. None disables early stopping.
     Set recover_cycles=True to try improving capacity-preserving cycles
     from over-budget penalized assignments. Recovery is a heuristic.
+    A positive transport_tolerance permits earlier epsilon-scaling termination
+    in the penalized solver, in original cost units per residual arc. The
+    computed numerical lower bound still uses the original costs. The
+    multiplier search is heuristic for inexact penalized solves.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -97,6 +101,9 @@ def solve_sparse(
         gap_target = float(gap_target)
         if not math.isfinite(gap_target) or not 0 <= gap_target < 1:
             raise ValueError("gap_target must be in [0, 1)")
+    transport_tolerance = float(transport_tolerance)
+    if not math.isfinite(transport_tolerance) or transport_tolerance < 0:
+        raise ValueError("transport_tolerance must be finite and nonnegative")
     n, k = len(old), len(cap)
     total_migration = sum(map(int, a))
     if (
@@ -148,6 +155,7 @@ def solve_sparse(
             raise RuntimeError("work limit")
         z, v, used = graph.solve_array(
             integer_cost, work_limit - work, warm_prices,
+            min(1e12, transport_tolerance * scale),
         )
         work += used
         if z is None:

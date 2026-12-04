@@ -85,13 +85,13 @@ fn global_prices(g: &[Vec<Edge>], p: &mut [i128], excess: &[i64],
 // integer optimality: a simple residual cycle contains at most 2 min(n,k) arcs.
 fn optimize(
     g: &mut [Vec<Edge>], p: &mut [i128], n: usize,
-    mut eps: i128, work: &mut u64, limit: u64,
+    mut eps: i128, stop: i128, work: &mut u64, limit: u64,
 ) -> Result<Vec<usize>, &'static str> {
     let v = g.len();
     let mut excess = vec![0i64; v];
     let update_interval = (g.iter().map(|e| e.len() as u64).sum::<u64>()).saturating_mul(8).max(1);
     loop {
-        eps = ((eps+3)/4).max(1);
+        eps = ((eps+3)/4).max(stop);
         for u in 0..v {
             for ix in 0..g[u].len() {
                 spend(work, limit)?;
@@ -143,7 +143,7 @@ fn optimize(
                 } else { cur[u] += 1; }
             }
         }
-        if eps == 1 { break; }
+        if eps == stop { break; }
     }
     if excess.iter().any(|&x| x != 0) { return Err("nonzero residual excess"); }
     let mut labels = Vec::with_capacity(n);
@@ -218,13 +218,15 @@ impl TransportGraph {
         self.p.fill(0);
     }
 
-    fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool)
+    fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool, tolerance: f64)
         -> Result<(Option<Vec<usize>>, Vec<f64>, u64), &'static str> {
-        if limit == 0 || limit > 1_000_000_000_000 || cost.len() != self.edges
+        if !tolerance.is_finite() || !(0.0..=1e12).contains(&tolerance)
+            || limit == 0 || limit > 1_000_000_000_000 || cost.len() != self.edges
             || cost.iter().any(|&c| !(-1_000_000_000_000..=1_000_000_000_000).contains(&c)) {
             return Err("invalid costs or controls");
         }
         let scale = 2 * self.n.min(self.k) as i128 + 1;
+        let stop = ((tolerance * scale as f64).ceil() as i128).max(1);
         if !warm_prices {
             self.p.fill(0);
         } else {
@@ -250,7 +252,7 @@ impl TransportGraph {
             }
         }
         let mut work = 0;
-        match optimize(&mut self.g, &mut self.p, self.n, eps, &mut work, limit) {
+        match optimize(&mut self.g, &mut self.p, self.n, eps, stop, &mut work, limit) {
             Ok(z) => {
                 self.labels.clone_from(&z);
                 let prices = (0..self.k)
@@ -297,14 +299,14 @@ impl TransportGraph {
         py.allow_threads(move || Self::build(&ptr, &dst, &initial, k)).map_err(error)
     }
 
-    #[pyo3(signature = (cost, work_limit, warm_prices=true))]
+    #[pyo3(signature = (cost, work_limit, warm_prices=true, tolerance=0.0))]
     fn solve_array<'py>(
         &mut self, py: Python<'py>, cost: PyReadonlyArray1<'py, i64>,
-        work_limit: u64, warm_prices: bool,
+        work_limit: u64, warm_prices: bool, tolerance: f64,
     ) -> PyResult<(Option<Bound<'py, PyArray1<i64>>>, Bound<'py, PyArray1<f64>>, u64)> {
         let cost: Vec<i64> = cost.as_array().iter().copied().collect();
         let (labels, prices, work) = py.allow_threads(
-            move || self.run(&cost, work_limit, warm_prices)
+            move || self.run(&cost, work_limit, warm_prices, tolerance)
         ).map_err(error)?;
         let labels = labels.map(|z| {
             z.into_iter().map(|j| j as i64).collect::<Vec<_>>().into_pyarray(py)
@@ -315,7 +317,7 @@ impl TransportGraph {
     #[pyo3(signature = (cost, work_limit, warm_prices=true))]
     fn solve(&mut self, py: Python<'_>, cost: Vec<i64>, work_limit: u64, warm_prices: bool)
         -> PyResult<(Option<Vec<usize>>, Vec<f64>, u64)> {
-        py.allow_threads(move || self.run(&cost, work_limit, warm_prices)).map_err(error)
+        py.allow_threads(move || self.run(&cost, work_limit, warm_prices, 0.0)).map_err(error)
     }
 }
 
@@ -326,7 +328,7 @@ fn transport(
 ) -> PyResult<(Vec<usize>, Vec<f64>, u64)> {
     py.allow_threads(move || {
         let mut graph = TransportGraph::build(&ptr, &dst, &initial, k)?;
-        let (z, prices, work) = graph.run(&cost, work_limit, false)?;
+        let (z, prices, work) = graph.run(&cost, work_limit, false, 0.0)?;
         Ok((z.ok_or("work limit")?, prices, work))
     }).map_err(error)
 }
