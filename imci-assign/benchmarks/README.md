@@ -330,3 +330,30 @@ python benchmarks/vector_reassignment.py --dataset movielens --archive ml-25m.zi
 Reference: F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens
 Datasets: History and Context. ACM Transactions on Interactive Intelligent
 Systems 5(4), Article 19. https://doi.org/10.1145/2827872.
+
+
+### CUDA release validation
+
+On a CUDA 12-capable Linux host, run the complete regression suite,
+a ten-million-vector reduced-cost scan and the million-vector
+end-to-end assignment benchmark:
+
+```sh
+bash benchmarks/validate_release_cuda.sh
+```
+
+The large scan processes 10 million 128-dimensional vectors against
+4,096 centers in independent batches of 250,000 rows. Nonzero migration
+penalties and destination potentials exercise reduced-cost selection.
+Every CSR index, cost and batch row-minimum sum is compared against
+the FP64 reference. Both scans include model setup and CSR assembly,
+excluding fixture generation, comparisons and initial warm-up.
+This measures streamed processing of 40.96 billion pairs, not
+simultaneously resident ten-million-row graph construction or
+ten-million-object transportation optimization. The aggregate row-minimum
+sum combines batch sums, so its rounding order may differ from a
+single resident scan. Results record CuPy pool allocations after
+each scan, not peak memory. JSON output is updated after every verified
+batch. The runner also records the commit, software versions and GPU
+configuration and checks that every CUDA test runs without skips and
+the million-vector full-domain gap target is achieved.
