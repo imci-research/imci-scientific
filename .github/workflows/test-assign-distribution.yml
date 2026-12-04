@@ -1,0 +1,61 @@
+name: Validate Assign distribution
+on:
+  push:
+    branches: ['dev/imci-assign']
+    paths:
+      - 'imci-assign/**'
+      - '.github/workflows/test-assign-distribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  distribution:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python: ['3.10', '3.11', '3.12', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: imci-assign
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build distribution
+        run: |
+          python -m pip install "maturin>=1.9.3,<2" twine
+          python -c "from pathlib import Path; import subprocess,shutil; root=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip()); shutil.copyfile(root/'share/doc/rust/COPYRIGHT-library.html','RUST_STANDARD_LIBRARY_NOTICES.html')"
+          maturin build --release --locked --sdist --interpreter python --out dist
+          python -m twine check dist/*
+      - name: Install wheel and test
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-deps --no-index --find-links dist imci-assign
+          python -c "from importlib.metadata import version; import imci.assign._native; assert version('imci-assign') == '1.0.0'"
+          python -m pytest -q -rs --junitxml=wheel-tests.xml
+          python -c "from pathlib import Path; import xml.etree.ElementTree as ET; suites=list(ET.parse('wheel-tests.xml').iter('testsuite')); assert sum(int(s.get('tests',0)) for s in suites)==503; assert sum(int(s.get('skipped',0)) for s in suites)==84"
+      - name: Verify package license
+        run: |
+          python -c "from pathlib import Path; from zipfile import ZipFile; import tarfile; expected=Path('LICENSE').read_bytes(); z=ZipFile(next(Path('dist').glob('*.whl'))); assert z.read(next(n for n in z.namelist() if n.endswith('.dist-info/licenses/LICENSE')))==expected; t=tarfile.open(next(Path('dist').glob('*.tar.gz'))); assert t.extractfile(next(n for n in t.getnames() if n.count('/')==1 and n.endswith('/LICENSE'))).read()==expected"
+      - name: Rebuild from source distribution
+        if: matrix.python == '3.13'
+        run: |
+          python -m pip uninstall -y imci-assign
+          python -c "from pathlib import Path; import subprocess,sys; subprocess.check_call([sys.executable,'-m','pip','install','--no-deps',str(next(Path('dist').glob('*.tar.gz')))])"
+          python -c "from imci.assign import solve_sparse; r=solve_sparse([0,2,4],[0,1,0,1],[4.,0.,0.,4.],[0,1],[1,1],[1,1],2); assert r.objective==0 and r.migration==2"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assign-distribution-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            imci-assign/dist/*
+            imci-assign/wheel-tests.xml
+          if-no-files-found: warn
