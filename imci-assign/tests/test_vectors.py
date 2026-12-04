@@ -76,3 +76,55 @@ def test_vector_work_limit():
     assert r.work == 1
     assert r.status == "work_limit"
     assert np.array_equal(r.labels, [0, 1])
+
+
+@pytest.mark.parametrize("workers", [0, 2, 4, 16])
+def test_parallel_candidates(workers):
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(37, 8))
+    c = rng.normal(size=(7, 8))
+    old = np.arange(len(x)) % len(c)
+    serial = build_candidates(x, c, old, candidate_count=3)
+    parallel = build_candidates(x, c, old, candidate_count=3, workers=workers)
+    for name in ("indptr", "indices", "costs"):
+        np.testing.assert_array_equal(getattr(serial, name), getattr(parallel, name))
+
+
+@pytest.mark.parametrize("workers", [2, 4])
+def test_parallel_pricing(workers):
+    from imci.assign._native import VectorCosts
+
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=(31, 4))
+    c = rng.normal(size=(5, 4))
+    old = np.arange(len(x)) % len(c)
+    weights = rng.integers(0, 6, len(x))
+    potential = rng.normal(size=len(c))
+    model = VectorCosts(x, c, old.tolist(), weights.astype(float).tolist())
+    serial = model.scan(2, potential.tolist(), 0.75, 1)
+    parallel = model.scan(2, potential.tolist(), 0.75, workers)
+    assert serial == parallel
+    score = ((x[:, None] - c[None, :])**2).sum(axis=2)
+    score += 0.75 * weights[:, None] * (old[:, None] != np.arange(len(c)))
+    score -= potential
+    assert np.isclose(serial[3], score.min(axis=1).sum())
+
+
+def test_parallel_assignment():
+    rng = np.random.default_rng(7)
+    x = rng.normal(size=(24, 4))
+    c = rng.normal(size=(4, 4))
+    old = np.arange(len(x)) % len(c)
+    args = (x, c, old, np.ones(len(x), dtype=int), [6]*4, 8)
+    serial = solve_vectors(*args, candidate_count=2, workers=1)
+    parallel = solve_vectors(*args, candidate_count=2, workers=4)
+    np.testing.assert_array_equal(serial.labels, parallel.labels)
+    assert serial.objective == parallel.objective
+    assert serial.lower_bound == parallel.lower_bound
+    assert serial.work == parallel.work
+
+
+@pytest.mark.parametrize("workers", [-1, 257])
+def test_invalid_workers(workers):
+    with pytest.raises(ValueError, match="workers"):
+        build_candidates([[0.]], [[0.]], [0], candidate_count=1, workers=workers)

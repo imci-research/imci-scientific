@@ -57,8 +57,15 @@ def _problem(x, centers, initial, migration_costs):
     return model, old, a, len(centers)
 
 
-def _scan(model, width, potential, multiplier):
-    ptr, dst, costs, lower = model.scan(width, potential.tolist(), multiplier)
+def _workers(value):
+    value = operator.index(value)
+    if not 0 <= value <= 256:
+        raise ValueError("workers must be between 0 and 256")
+    return value
+
+
+def _scan(model, width, potential, multiplier, workers):
+    ptr, dst, costs, lower = model.scan(width, potential.tolist(), multiplier, workers)
     arrays = [np.asarray(ptr, dtype=np.int64), np.asarray(dst, dtype=np.int64),
               np.asarray(costs, dtype=np.float64)]
     for arr in arrays:
@@ -66,18 +73,19 @@ def _scan(model, width, potential, multiplier):
     return CandidateGraph(*arrays), lower
 
 
-def build_candidates(x, centers, initial, *, candidate_count=8):
+def build_candidates(x, centers, initial, *, candidate_count=8, workers=1):
     """Return exact nearest candidates plus each historical destination.
 
     Ties are resolved by destination index; each CSR row is sorted by index.
     Distances are squared Euclidean. No dense distance matrix is allocated.
+    workers=0 selects the available CPU count.
     """
     old = _ints(initial, "initial")
     model, _, _, k = _problem(x, centers, old, np.zeros(len(old), dtype=np.int64))
     width = operator.index(candidate_count)
     if not 1 <= width <= k:
         raise ValueError("candidate_count must be between 1 and the number of centers")
-    graph, _ = _scan(model, width, np.zeros(k), 0.0)
+    graph, _ = _scan(model, width, np.zeros(k), 0.0, _workers(workers))
     return graph
 
 
@@ -102,7 +110,7 @@ def _union(a, b):
 def solve_vectors(
     x, centers, initial, migration_costs, capacity, budget, *,
     candidate_count=8, max_rounds=3, gap_target=0.005,
-    bisections=24, work_limit=100_000_000, warm_prices=True,
+    bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -111,6 +119,7 @@ def solve_vectors(
     restricted_lower_bound refers only to the last solved candidate graph.
     Bounds are numerical, not interval certificates. The work limit covers
     native transportation operations across rounds, not distance scans.
+    workers controls candidate scans, not transportation solves.
     """
     model, old, a, k = _problem(x, centers, initial, migration_costs)
     cap = _ints(capacity, "capacity")
@@ -147,7 +156,7 @@ def solve_vectors(
             best = result
 
         candidate, row_bound = _scan(
-            model, width, result.dual_potential, result.multiplier,
+            model, width, result.dual_potential, result.multiplier, _workers(workers),
         )
         bound = float(
             row_bound + result.dual_potential @ cap - result.multiplier*budget

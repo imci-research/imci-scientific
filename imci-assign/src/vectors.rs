@@ -3,6 +3,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
+use std::thread;
 
 #[derive(Clone, Copy)]
 struct Candidate {
@@ -29,6 +30,7 @@ impl Ord for Candidate {
 }
 
 type Scan = (Vec<usize>, Vec<usize>, Vec<f64>, f64);
+type Chunk = (Vec<usize>, Vec<usize>, Vec<f64>, Vec<f64>);
 
 #[pyclass]
 pub struct VectorCosts {
@@ -42,25 +44,80 @@ pub struct VectorCosts {
 
 impl VectorCosts {
     fn scan_impl(
-        &self, width: usize, potential: &[f64], multiplier: f64,
+        &self, width: usize, potential: &[f64], multiplier: f64, workers: usize,
     ) -> Result<Scan, &'static str> {
         if width == 0 || width > self.k || potential.len() != self.k
             || potential.iter().any(|v| !v.is_finite())
-            || !multiplier.is_finite() || multiplier < 0.0 {
+            || !multiplier.is_finite() || multiplier < 0.0 || workers > 256 {
             return Err("invalid candidate scan controls");
         }
         let n = self.old.len();
-        let size = n.checked_mul(width.saturating_add(1).min(self.k))
-            .ok_or("candidate size overflow")?;
+        let workers = if workers == 0 {
+            thread::available_parallelism().map_or(1, |v| v.get()).min(256)
+        } else {
+            workers
+        }.min(n);
+        let chunk = n.div_ceil(workers);
+        let parts = if workers == 1 {
+            vec![self.scan_range(0,n,width,potential,multiplier)?]
+        } else {
+            thread::scope(|scope| {
+                let mut tasks = Vec::new();
+                for start in (0..n).step_by(chunk) {
+                    let end = (start+chunk).min(n);
+                    tasks.push(scope.spawn(move || {
+                        self.scan_range(start,end,width,potential,multiplier)
+                    }));
+                }
+                let mut parts = Vec::with_capacity(tasks.len());
+                for task in tasks {
+                    parts.push(task.join().map_err(|_| "candidate worker panicked")??);
+                }
+                Ok::<_, &'static str>(parts)
+            })?
+        };
+        let size = parts.iter().try_fold(0usize, |total, part| {
+            total.checked_add(part.1.len()).ok_or("candidate size overflow")
+        })?;
         let mut ptr = Vec::with_capacity(n+1);
         let mut dst = Vec::with_capacity(size);
         let mut costs = Vec::with_capacity(size);
         let mut sum = 0.0;
         let mut correction = 0.0;
+        ptr.push(0);
+        // Accumulate in input row order, independent of the worker count.
+        for (local_ptr, local_dst, local_costs, minima) in parts {
+            let offset = dst.len();
+            ptr.extend(local_ptr.into_iter().skip(1).map(|p| offset+p));
+            dst.extend(local_dst);
+            costs.extend(local_costs);
+            for minimum in minima {
+                let y = minimum-correction;
+                let next = sum+y;
+                correction = (next-sum)-y;
+                sum = next;
+            }
+        }
+        if !sum.is_finite() { return Err("bound overflow"); }
+        Ok((ptr,dst,costs,sum))
+    }
+
+    fn scan_range(
+        &self, start: usize, end: usize, width: usize,
+        potential: &[f64], multiplier: f64,
+    ) -> Result<Chunk, &'static str> {
+        let n = end-start;
+        let size = n.checked_mul(width.saturating_add(1).min(self.k))
+            .ok_or("candidate size overflow")?;
+        let mut ptr = Vec::with_capacity(n+1);
+        let mut dst = Vec::with_capacity(size);
+        let mut costs = Vec::with_capacity(size);
+        let mut minima = Vec::with_capacity(n);
         let mut heap = BinaryHeap::<Candidate>::with_capacity(width);
         let mut row = Vec::<Candidate>::with_capacity(width+1);
         ptr.push(0);
-        for (i,x) in self.x.chunks_exact(self.dim).enumerate() {
+        for i in start..end {
+            let x = &self.x[i*self.dim..(i+1)*self.dim];
             heap.clear();
             let historical = self.old[i];
             let mut historical_edge = None;
@@ -84,11 +141,7 @@ impl VectorCosts {
                     *heap.peek_mut().unwrap() = candidate;
                 }
             }
-            // Compensated sum of full-domain row minima.
-            let y = minimum-correction;
-            let next = sum+y;
-            correction = (next-sum)-y;
-            sum = next;
+            minima.push(minimum);
             row.clear();
             row.extend(heap.drain());
             if !row.iter().any(|e| e.index == historical) {
@@ -101,8 +154,7 @@ impl VectorCosts {
             }
             ptr.push(dst.len());
         }
-        if !sum.is_finite() { return Err("bound overflow"); }
-        Ok((ptr,dst,costs,sum))
+        Ok((ptr,dst,costs,minima))
     }
 }
 
@@ -131,9 +183,10 @@ impl VectorCosts {
         })
     }
 
-    fn scan(&self, py: Python<'_>, width: usize, potential: Vec<f64>, multiplier: f64)
+    #[pyo3(signature = (width, potential, multiplier, workers=1))]
+    fn scan(&self, py: Python<'_>, width: usize, potential: Vec<f64>, multiplier: f64, workers: usize)
         -> PyResult<Scan> {
-        py.allow_threads(|| self.scan_impl(width,&potential,multiplier))
+        py.allow_threads(|| self.scan_impl(width,&potential,multiplier,workers))
             .map_err(PyValueError::new_err)
     }
 }

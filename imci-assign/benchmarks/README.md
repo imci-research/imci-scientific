@@ -24,3 +24,9 @@ not directly comparable with the budgeted solver's timings.
 
 These fixtures do not characterize performance on arbitrary graphs or
 real-world vector distributions.
+
+`vectors.py` compares candidate scans using 1, 2 and 4 workers on identical
+seeded embeddings, with exact array agreement checked against the serial
+scan. It includes a 100,000-vector, 128-dimensional fixture. Timings include
+input conversion and candidate transfer to Python. The 4,096-vector
+assignment fixture also measures end-to-end optimization.

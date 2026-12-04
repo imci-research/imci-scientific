@@ -55,7 +55,10 @@ the graph. The returned lower bound covers all supplied centers;
 `restricted_lower_bound` refers only to the last solved graph.
 The search may terminate before reaching the requested full-domain gap.
 The distance scans take O(N K d) arithmetic per round and are not covered
-by the transportation work limit.
+by the transportation work limit. Both vector functions accept `workers`:
+1 (default) is serial, 0 uses available CPU parallelism, and 2–256 select
+an explicit worker count. Candidate order and row-minimum accumulation
+are independent of worker count. The transportation solver remains serial.
 
 ## Methods and scope
 
