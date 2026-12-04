@@ -73,6 +73,7 @@ def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
     gap_target=None, recover_cycles=False, transport_tolerance=0.0,
+    multiplier_search="bisection",
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -87,6 +88,8 @@ def solve_sparse(
     in the penalized solver, in original cost units per residual arc. The
     computed numerical lower bound still uses the original costs. The
     multiplier search is heuristic for inexact penalized solves.
+    multiplier_search='secant' uses an independent-row initial estimate
+    and safeguarded intersections of penalized objective lines.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -101,6 +104,8 @@ def solve_sparse(
         gap_target = float(gap_target)
         if not math.isfinite(gap_target) or not 0 <= gap_target < 1:
             raise ValueError("gap_target must be in [0, 1)")
+    if multiplier_search not in ("bisection", "secant"):
+        raise ValueError("invalid multiplier_search")
     transport_tolerance = float(transport_tolerance)
     if not math.isfinite(transport_tolerance) or transport_tolerance < 0:
         raise ValueError("transport_tolerance must be finite and nonnegative")
@@ -144,6 +149,7 @@ def solve_sparse(
     graph = TransportGraph.from_arrays(ptr, dst, old, k)
     solves = work = 0
     status = "multiplier_limit"
+    samples = {}
 
     def run(lam):
         nonlocal best, best_costs, upper, lower, migration, solves, work, dual_potential, multiplier
@@ -170,6 +176,8 @@ def solve_sparse(
         selected_costs = d[selected]
         obj = float(selected_costs.sum())
         m = int(a[z != old].sum())
+        if multiplier_search == "secant":
+            samples[lam] = (obj, m)
         if m <= budget and obj < upper:
             best, upper, migration = z.copy(), obj, m
             best_costs = selected_costs
@@ -204,9 +212,22 @@ def solve_sparse(
             raise _GapReached
         return m
 
-    def bisect(lo, hi):
-        for _ in range(bisections):
-            mid = lo + (hi - lo) / 2
+    def bisect(lo, hi, first=None):
+        for iteration in range(bisections):
+            span = hi-lo
+            mid = lo + span/2
+            if multiplier_search == "secant":
+                proposal = first if iteration == 0 else None
+                if lo in samples and hi in samples:
+                    dl, ml = samples[lo]
+                    dh, mh = samples[hi]
+                    if ml > budget >= mh:
+                        proposal = (dh-dl)/(ml-mh)
+                # The intersection is only a proposal, particularly for
+                # inexact penalized solves. Enforce bracket contraction.
+                if (proposal is not None and math.isfinite(proposal)
+                        and lo+0.05*span < proposal < hi-0.05*span):
+                    mid = proposal
             if mid == lo or mid == hi:
                 break
             if run(mid) > budget:
@@ -227,7 +248,19 @@ def solve_sparse(
             _, exp = math.frexp(hi)
             if exp < 1024:
                 hi = math.ldexp(1.0, exp)
-            lo = bisect(0.0, hi)
+            first = None
+            if multiplier_search == "secant":
+                # Ignoring occupancies, each row moves when lambda is below
+                # its best improvement per unit of migration weight.
+                gains = (d[edge_ids]-np.minimum.reduceat(d, ptr[:-1]))/a
+                order = np.argsort(-gains, kind="stable")
+                cumulative = np.cumsum(a[order], dtype=np.int64)
+                j = int(np.searchsorted(cumulative, budget, side="right"))
+                if j < n:
+                    first = float(gains[order[j]])
+                samples[hi] = (initial_objective, 0)
+                del gains, order, cumulative
+            lo = bisect(0.0, hi, first)
             if lo == 0.0:
                 status = (
                     "unconstrained_feasible" if run(0.0) <= budget

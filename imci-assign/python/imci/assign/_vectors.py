@@ -121,7 +121,8 @@ def solve_vectors(
     x, centers, initial, migration_costs, capacity, budget, *,
     candidate_count=8, max_rounds=3, gap_target=0.005,
     bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
-    backend="cpu", device=0, tile_pairs=1_048_576, recover_cycles=False, transport_tolerance=0.0,
+    backend="cpu", device=0, tile_pairs=1_048_576, recover_cycles=False,
+    transport_tolerance=0.0, multiplier_search="bisection",
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -137,6 +138,7 @@ def solve_vectors(
     backend='cuda_gemm' uses FP16 GEMM screening with FP64 refinement.
     recover_cycles enables capacity-preserving incumbent recovery.
     transport_tolerance controls optional early stopping in penalized solves.
+    multiplier_search selects bisection or safeguarded secant proposals.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,
@@ -169,7 +171,7 @@ def solve_vectors(
             graph.indptr, graph.indices, graph.costs, old, a, cap, budget,
             bisections=bisections, work_limit=work_limit-work,
             warm_prices=warm_prices, gap_target=gap_target, recover_cycles=recover_cycles,
-            transport_tolerance=transport_tolerance,
+            transport_tolerance=transport_tolerance, multiplier_search=multiplier_search,
         )
         work += result.work
         solves += result.flow_solves

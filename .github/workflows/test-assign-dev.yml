@@ -75,10 +75,10 @@ jobs:
           maturin develop --release
       - name: Budget-constrained reference comparison
         working-directory: imci-assign
-        run: .venv/bin/python benchmarks/compare_budgeted.py --tolerance 0 0.5 1.0 --output budgeted.json
+        run: .venv/bin/python benchmarks/compare_budgeted.py --tolerance 0 1.0 --search bisection secant --output budgeted.json
       - name: Large sparse assignment
         working-directory: imci-assign
-        run: .venv/bin/python benchmarks/compare_budgeted.py --large --tolerance 0.5 1.0 --work-limit 12000000000 --output large-budgeted.json
+        run: .venv/bin/python benchmarks/compare_budgeted.py --large --tolerance 1.0 --search bisection secant --work-limit 12000000000 --output large-budgeted.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

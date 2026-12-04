@@ -82,6 +82,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--large", action="store_true")
     parser.add_argument("--tolerance", nargs="+", type=float, default=[0.0])
+    parser.add_argument("--search", nargs="+", choices=["bisection", "secant"],
+                        default=["bisection"])
     parser.add_argument("--reference-seconds", type=float, default=20)
     parser.add_argument("--reference-workers", type=int, default=4)
     parser.add_argument("--work-limit", type=int, default=3_000_000_000)
@@ -97,21 +99,21 @@ def main():
             budget = int(a.sum()//5)
             initial = int(d[dst == np.repeat(old, degree)].sum())
             methods = []
-            modes = [(True, tol) for tol in args.tolerance]
+            modes = [(True, tol, search) for tol in args.tolerance for search in args.search]
             if not args.large and 0.0 in args.tolerance:
-                modes.insert(0, (False, 0.0))
-            for recover, tol in modes:
+                modes.insert(0, (False, 0.0, "bisection"))
+            for recover, tol, search in modes:
                 start = perf_counter()
                 r = solve_sparse(ptr, dst, d, old, a, cap, budget,
                                  recover_cycles=recover, gap_target=0.005,
                                  bisections=16, work_limit=args.work_limit,
-                                 transport_tolerance=tol)
+                                 transport_tolerance=tol, multiplier_search=search)
                 elapsed = perf_counter()-start
                 objective, migration = validate(r.labels, ptr, dst, d, old, a, cap, budget)
                 assert r.objective == objective and r.migration == migration
                 assert r.lower_bound <= objective+1e-6
                 methods.append(dict(method="imci_recovery" if recover else "imci",
-                                    transport_tolerance=tol,
+                                    transport_tolerance=tol, multiplier_search=search,
                                     seconds=elapsed, objective=objective,
                                     migration=migration, lower_bound=r.lower_bound,
                                     status=r.status, work=r.work, flow_solves=r.flow_solves))
