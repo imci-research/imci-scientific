@@ -36,3 +36,5 @@ Repository documentation may evolve after an audited build. Such edits
 do not modify or authorize substitution of the approved distribution
 files. For a subsequent release, build and audit new distributions
 and update the version-specific manifests and publication controls.
+
+See also the [repository release policy](../../RELEASING.md).

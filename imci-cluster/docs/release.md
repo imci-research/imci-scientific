@@ -14,8 +14,8 @@ Review both CPU and GPU test reports, the full distribution inventories,
 license and notice files, and the rendered project description before
 creating a release. Record checksums for the exact approved distributions.
 
-Check that the two Python namespaces coexist, and retain the existing
-Landscape release artifacts and tags unchanged. A build artifact is not a
+Check that the two Python namespaces coexist and retain existing release
+source tags and checksum manifests unchanged. A build artifact is not a
 published release. Distribution requires separate approval of the source,
 metadata, dependency licenses and relevant intellectual property review.
 
@@ -24,3 +24,7 @@ wheel matrix passes. It depends on the 1.x Landscape and Cluster releases
 and forwards the optional `cuda12` extra. It contains no numerical code.
 Verify a joint installation with the published Landscape 1.0.0 wheel and
 the new Cluster 1.0.0 wheel. Publish Cluster before the umbrella package.
+
+See the [repository release policy](../../RELEASING.md) for audited
+build records and PyPI publication. The Scientific 1.0.0 description above
+refers to that historical umbrella release; Scientific 1.1.0 also includes Assign.

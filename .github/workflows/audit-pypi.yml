@@ -1,0 +1,70 @@
+name: Audit PyPI distributions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-pypi.yml'
+      - '.github/scripts/verify_pypi.py'
+      - '.github/release-manifests/**'
+permissions:
+  contents: read
+jobs:
+  landscape-artifacts:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the original Landscape build artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46767621619" \
+            --jq '[.head_sha, .conclusion, .run_attempt] | @tsv' \
+            | grep -Fx $'a907cc5213b4587695bdc51d2aa0f1bb36829f88\tsuccess\t1'
+          gh run download 46767621619 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'landscape-release-*' --dir artifacts
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          expected = dict(line.split()[::-1] for line in Path(".github/release-manifests/landscape-1.0.0.sha256").read_text().splitlines())
+          found = {}
+          for path in Path("artifacts").rglob("*"):
+              if not path.is_file() or not path.name.endswith((".whl", ".tar.gz")):
+                  continue
+              if path.name in found:
+                  raise SystemExit(f"Duplicate distribution: {path.name}")
+              found[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+          if found != expected:
+              raise SystemExit("Landscape build artifacts differ from audited manifest")
+          print(f"Verified all {len(expected)} Landscape distributions")
+          PY
+  pypi:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {package: landscape, version: '1.0.0'}
+          - {package: cluster, version: '1.0.0'}
+          - {package: scientific, version: '1.0.0'}
+          - {package: assign, version: '1.0.0'}
+          - {package: scientific, version: '1.1.0'}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Compare published inventory with manifest
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ matrix.version }}
+        run: python .github/scripts/verify_pypi.py "imci-$PACKAGE" "$VERSION" ".github/release-manifests/$PACKAGE-$VERSION.sha256"

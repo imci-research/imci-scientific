@@ -77,3 +77,9 @@ available. Do not equate heuristic numerical bounds with certificates, or
 compare unmatched workloads as equivalent speedups. Keep original results
 and checksums for audited distributions immutable; subsequent documentation
 changes do not alter published or approved artifacts.
+
+## Releases
+
+Follow the [repository release policy](RELEASING.md). Maintain a package
+changelog and version-qualified source tags. Publish reviewed distributions
+through PyPI rather than duplicating binary assets in GitHub Releases.

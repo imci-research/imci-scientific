@@ -39,6 +39,9 @@ manifest, documentation, tests, benchmarks and citation metadata.
 
 ## Installation
 
+Software distributions are available through PyPI; GitHub hosts the source,
+documentation and release verification records. See the [release policy](https://github.com/imci-research/imci-scientific/blob/main/RELEASING.md).
+
 Install all three libraries with one command:
 
 ```sh

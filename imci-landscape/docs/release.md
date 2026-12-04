@@ -61,7 +61,7 @@ Before publication:
    path dependencies and license files.
 4. Check package metadata, license files and distribution contents before
    uploading. Do not label the software Apache-2.0 or OSI-approved open source.
-5. Create the `landscape-v1.0.0` tag and release only after validation. Deposit the
+5. Create the `landscape-v1.0.0` tag only after validation. Deposit the
    release in Zenodo and record the assigned version DOI in the citation
    metadata and release notes.
 
@@ -80,16 +80,15 @@ Publish only the validated, reviewed artifacts after all release jobs succeed.
 
 ## PyPI publication
 
-Attach the reviewed wheels and source distribution to the GitHub release.
-Record their SHA-256 checksums in
-`.github/release-manifests/landscape-<version>.sha256` at the repository root.
-The manifest must contain only the distribution files, not the checksum
-manifest itself. Review the hashes against the build reports before committing.
+Use the [repository release policy](../../RELEASING.md). The approved
+Landscape 1.0.0 build is run 46767621619, commit
+`a907cc5213b4587695bdc51d2aa0f1bb36829f88`, attempt 1. Its source tree
+is identical to the existing `landscape-v1.0.0` tag.
 
-From the Actions tab, manually run Publish Landscape to PyPI on the main
-branch with the release version (for example, 1.0.0). The verification job
-checks the published asset inventory, SHA-256 hashes and distribution metadata.
-The publishing job uses PyPI Trusted Publishing and the pypi environment to
-upload the verified files without rebuilding them. No long-lived API token is
-required. The GitHub publisher on PyPI must be configured for
-imci-research/imci-scientific, publish-landscape.yml and pypi.
+Manually run Publish Landscape to PyPI on main. The workflow retrieves
+the original Actions artifacts and checks the exact distribution inventory,
+SHA-256 hashes and metadata against
+`.github/release-manifests/landscape-1.0.0.sha256`. It publishes without
+rebuilding or using GitHub Release attachments. The PyPI Trusted Publisher
+uses owner `imci-research`, repository `imci-scientific`, workflow
+`publish-landscape.yml` and environment `pypi-landscape`.
