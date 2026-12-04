@@ -1,6 +1,7 @@
 mod vectors;
 mod recovery;
 
+use numpy::{IntoPyArray, PyArray1, PyReadonlyArray1};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use std::cmp::Reverse;
@@ -263,11 +264,44 @@ fn error(e: &'static str) -> PyErr {
     if e == "work limit" { PyRuntimeError::new_err(e) } else { PyValueError::new_err(e) }
 }
 
+fn unsigned_array(a: PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
+    a.as_array().iter().map(|&v| {
+        usize::try_from(v).map_err(|_| PyValueError::new_err("invalid index"))
+    }).collect()
+}
+
 #[pymethods]
 impl TransportGraph {
     #[new]
     fn new(ptr: Vec<usize>, dst: Vec<usize>, initial: Vec<usize>, k: usize) -> PyResult<Self> {
         Self::build(&ptr, &dst, &initial, k).map_err(error)
+    }
+
+    #[staticmethod]
+    fn from_arrays(
+        py: Python<'_>, ptr: PyReadonlyArray1<'_, i64>,
+        dst: PyReadonlyArray1<'_, i64>, initial: PyReadonlyArray1<'_, i64>,
+        k: usize,
+    ) -> PyResult<Self> {
+        let ptr = unsigned_array(ptr)?;
+        let dst = unsigned_array(dst)?;
+        let initial = unsigned_array(initial)?;
+        py.allow_threads(move || Self::build(&ptr, &dst, &initial, k)).map_err(error)
+    }
+
+    #[pyo3(signature = (cost, work_limit, warm_prices=true))]
+    fn solve_array<'py>(
+        &mut self, py: Python<'py>, cost: PyReadonlyArray1<'py, i64>,
+        work_limit: u64, warm_prices: bool,
+    ) -> PyResult<(Option<Bound<'py, PyArray1<i64>>>, Bound<'py, PyArray1<f64>>, u64)> {
+        let cost: Vec<i64> = cost.as_array().iter().copied().collect();
+        let (labels, prices, work) = py.allow_threads(
+            move || self.run(&cost, work_limit, warm_prices)
+        ).map_err(error)?;
+        let labels = labels.map(|z| {
+            z.into_iter().map(|j| j as i64).collect::<Vec<_>>().into_pyarray(py)
+        });
+        Ok((labels, prices.into_pyarray(py), work))
     }
 
     #[pyo3(signature = (cost, work_limit, warm_prices=true))]

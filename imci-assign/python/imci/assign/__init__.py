@@ -134,7 +134,7 @@ def solve_sparse(
         raise ValueError("objective overflow")
 
     migration = 0
-    graph = TransportGraph(ptr.tolist(), dst.tolist(), old.tolist(), k)
+    graph = TransportGraph.from_arrays(ptr, dst, old, k)
     solves = work = 0
     status = "multiplier_limit"
 
@@ -146,8 +146,8 @@ def solve_sparse(
         integer_cost, scale = _integer_costs(q, rows, edge_ids, lam)
         if work >= work_limit:
             raise RuntimeError("work limit")
-        z, v, used = graph.solve(
-            integer_cost.tolist(), work_limit - work, warm_prices,
+        z, v, used = graph.solve_array(
+            integer_cost, work_limit - work, warm_prices,
         )
         work += used
         if z is None:
