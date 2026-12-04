@@ -105,8 +105,8 @@ class CudaVectorCosts:
         with cp.cuda.Device(device):
             self.x = cp.asarray(x, dtype=cp.float64, order="C")
             self.centers = cp.asarray(centers, dtype=cp.float64, order="C")
-            self.old = cp.ascontiguousarray(old, dtype=cp.int64)
-            self.weights = cp.ascontiguousarray(weights, dtype=cp.float64)
+            self.old = cp.asarray(old, dtype=cp.int64, order="C")
+            self.weights = cp.asarray(weights, dtype=cp.float64, order="C")
             self.kernel = cp.RawKernel(
                 _SOURCE, "distance_scores", options=("--fmad=false",),
             )
@@ -255,7 +255,7 @@ class CudaVectorCosts:
         minima = np.empty(self.n, dtype=np.float64)
         offset = 0
         with cp.cuda.Device(self.device):
-            p = cp.ascontiguousarray(potential, dtype=cp.float64)
+            p = cp.asarray(potential, dtype=cp.float64, order="C")
             for first in range(0, self.n, self.tile_rows):
                 last = min(self.n, first+self.tile_rows)
                 rows = last-first
