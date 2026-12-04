@@ -69,12 +69,38 @@ def _integer_costs(q, rows, historical_edges, multiplier):
     return np.rint(centered * cap).astype(np.int64), cap
 
 
+def _dual_threshold(d, dst, ptr, historical_edges, weights, budget, potential):
+    """Maximize the row-relaxed Lagrangian over nonnegative multipliers.
+
+    With destination potentials fixed, a row changes from its cheapest
+    alternative to its historical edge at one weighted cost breakpoint.
+    Zero-weight rows contribute a constant to the multiplier objective.
+    """
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        adjusted = d - potential[dst]
+        if not np.isfinite(adjusted).all():
+            return None
+        historical = adjusted[historical_edges]
+        minimum = np.minimum.reduceat(adjusted, ptr[:-1])
+        positive = weights > 0
+        gains = (historical[positive]-minimum[positive])/weights[positive]
+    if not np.isfinite(gains).all():
+        return None
+    if not len(gains):
+        return 0.0
+    order = np.argsort(-gains, kind="stable")
+    cumulative = np.cumsum(weights[positive][order], dtype=np.int64)
+    j = int(np.searchsorted(cumulative, budget, side="right"))
+    return max(0.0, float(gains[order[j]])) if j < len(order) else 0.0
+
+
 def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
     gap_target=None, recover_cycles=False, transport_tolerance=0.0,
     multiplier_search="bisection", initial_solution=None, initial_multiplier=None,
     initial_potential=None, rescale_potentials=False, save_phases=False,
+    refine_multiplier=False,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -98,6 +124,10 @@ def solve_sparse(
     rescale_potentials transfers potentials when integer cost scales change.
     save_phases retains the last feasible scaling phase on work exhaustion.
     flow_solves counts returned penalized assignments, including a retained phase.
+    refine_multiplier maximizes the row-relaxed dual over the migration
+    multiplier at fixed destination potentials, and uses the resulting
+    multiplier as a safeguarded search proposal. No transport is needed
+    for this dual update.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -183,10 +213,11 @@ def solve_sparse(
     solves = work = 0
     status = "multiplier_limit"
     samples = {}
+    last_proposal = None
 
     def run(lam):
         nonlocal best, best_costs, upper, lower, migration, solves, work, dual_potential, multiplier
-        nonlocal previous_potential, previous_scale
+        nonlocal previous_potential, previous_scale, last_proposal
         q = d + lam * r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
@@ -251,6 +282,19 @@ def solve_sparse(
         if bound > lower:
             lower = bound
             dual_potential, multiplier = potential.copy(), lam
+        if refine_multiplier:
+            last_proposal = _dual_threshold(d, dst, ptr, edge_ids, a, budget, potential)
+            if last_proposal is not None and last_proposal != lam:
+                # Re-evaluate the witness on the original costs, using the
+                # same expression as the ordinary numerical lower bound.
+                with np.errstate(over="ignore", invalid="ignore"):
+                    refined_terms = np.minimum.reduceat(
+                        d + last_proposal*r - potential[dst], ptr[:-1],
+                    )
+                    refined = float(refined_terms.sum() + potential @ cap - last_proposal*budget)
+                if math.isfinite(refined) and refined > lower:
+                    lower = refined
+                    dual_potential, multiplier = potential.copy(), last_proposal
         if (gap_target is not None and lower <= upper
                 and _normalized_gap(upper, lower, initial_objective) <= gap_target):
             raise _GapReached
@@ -275,6 +319,10 @@ def solve_sparse(
                 if (proposal is not None and math.isfinite(proposal)
                         and lo+guard < proposal < hi-guard):
                     mid = proposal
+            if (refine_multiplier and iteration > 0 and iteration % 4 != 3
+                    and last_proposal is not None
+                    and lo+0.0001*span < last_proposal < hi-0.0001*span):
+                mid = last_proposal
             if iteration == 0 and initial_multiplier is not None and lo < initial_multiplier < hi:
                 mid = initial_multiplier
             if mid == lo or mid == hi:
@@ -309,6 +357,10 @@ def solve_sparse(
                     first = float(gains[order[j]])
                 samples[hi] = (initial_objective, 0)
                 del gains, order, cumulative
+                if refine_multiplier and initial_potential is not None:
+                    estimate = _dual_threshold(d, dst, ptr, edge_ids, a, budget, initial_potential)
+                    if estimate is not None and 0 < estimate < hi:
+                        first = estimate
             lo = bisect(0.0, hi, first)
             if lo == 0.0:
                 status = (

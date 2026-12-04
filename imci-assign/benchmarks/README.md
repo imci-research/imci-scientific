@@ -279,3 +279,17 @@ python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32 \
 The extended run is diagnostic and independently verifies occupancy,
 migration and objective invariants. A successful process exit does not
 imply that the requested full-domain normalized gap was achieved.
+
+
+Staged secant search additionally optimizes the Lagrangian multiplier
+with destination potentials held fixed. Let the adjusted cost be
+(d_{ij}-p_j). For each row with positive migration weight (a_i),
+the transition to the historical edge occurs at the nonnegative
+breakpoint given by the historical adjusted cost minus the minimum
+adjusted cost, divided by (a_i). A weighted order statistic of these
+breakpoints maximizes the row-relaxed dual in the multiplier direction;
+zero-weight rows contribute a constant. The numerical witness is
+recomputed on the original costs before adoption. This coordinate
+update does not solve the coupled occupancy/multiplier problem, but can
+improve its lower bound without another transportation solve.
+The sparse interface exposes it as `refine_multiplier=True`.

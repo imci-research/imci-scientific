@@ -160,7 +160,9 @@ def solve_vectors(
     them when the internal integer cost scale changes.
     staged_rounds reserves work for graph expansion, limiting multiplier
     refinement in nonfinal rounds and retains feasible scaling phases on work
-    exhaustion. round_history records per-round diagnostics.
+    exhaustion. When combined with secant search, staged rounds also refine
+    the multiplier at fixed destination potentials. round_history records
+    per-round diagnostics.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,
@@ -204,9 +206,12 @@ def solve_vectors(
             warm_prices=warm_prices, gap_target=gap_target, recover_cycles=recover_cycles,
             transport_tolerance=transport_tolerance, multiplier_search=multiplier_search,
             initial_solution=best.labels if warm_rounds and best is not None else None,
-            initial_multiplier=prior_multiplier if warm_rounds else None,
+            initial_multiplier=(prior_multiplier if warm_rounds and not (
+                staged_rounds and warm_duals and multiplier_search == "secant"
+            ) else None),
             initial_potential=prior_potential if warm_duals else None,
             rescale_potentials=warm_duals, save_phases=staged_rounds,
+            refine_multiplier=staged_rounds and multiplier_search == "secant",
         )
         prior_multiplier = result.multiplier
         prior_potential = result.dual_potential

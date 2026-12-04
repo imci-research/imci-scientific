@@ -574,3 +574,48 @@ def test_sparse_checkpoint_bounds(seed):
     assert r.migration == a[r.labels != old].sum() <= budget
     assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
     assert r.work <= 3000
+
+
+@pytest.mark.parametrize("seed", range(16))
+def test_dual_threshold_coordinate_optimum(seed):
+    from imci.assign import _dual_threshold
+
+    rng = np.random.default_rng(seed)
+    n, k = 20, 5
+    old = np.arange(n, dtype=np.int64) % k
+    a = rng.integers(0, 5, n, dtype=np.int64)
+    d = rng.normal(size=(n, k))
+    p = rng.normal(size=k)
+    ptr = np.arange(0, n*k+1, k, dtype=np.int64)
+    dst = np.tile(np.arange(k, dtype=np.int64), n)
+    edge_ids = np.arange(n)*k+old
+    r = a[:, None]*(np.arange(k) != old[:, None])
+    adjusted = d-p
+    positive = a > 0
+    gains = (adjusted[np.arange(n), old][positive]-adjusted.min(axis=1)[positive])/a[positive]
+    for budget in (0, int(a.sum()//5), int(a.sum()), int(a.sum()+5)):
+        lam = _dual_threshold(d.ravel(), dst, ptr, edge_ids, a, budget, p)
+        assert lam >= 0
+        def value(mult):
+            return float((adjusted+mult*r).min(axis=1).sum()-mult*budget)
+        exact = max(value(q) for q in np.r_[0., gains])
+        assert np.isclose(value(lam), exact, atol=1e-10, rtol=1e-10)
+
+
+@pytest.mark.parametrize("seed", range(16))
+def test_refined_multiplier_budgeted_bounds(seed):
+    d, a, old, ptr, dst = instance(seed)
+    budget = int(a.sum()//3)
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(len(old)), z].sum() for z in feasible)
+    r = solve_sparse(ptr, dst, d.ravel(), old, a, [2]*3, budget,
+                     refine_multiplier=True, multiplier_search="secant",
+                     initial_potential=[-1., 0., 1.], recover_cycles=True,
+                     transport_tolerance=0.05, save_phases=True)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=3), [2]*3)
+    q = d+r.multiplier*a[:, None]*(np.arange(3) != old[:, None])
+    witness = (q-r.dual_potential).min(axis=1).sum()+2*r.dual_potential.sum()-r.multiplier*budget
+    assert np.isclose(r.lower_bound, witness, atol=1e-7)
