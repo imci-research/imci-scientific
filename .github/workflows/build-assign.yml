@@ -1,0 +1,141 @@
+name: Build Assign and Scientific release distributions
+on:
+  workflow_dispatch:
+  push:
+    branches: ['dev/imci-assign']
+    paths:
+      - 'imci-assign/**'
+      - '.github/scripts/build_assign.py'
+      - '.github/workflows/build-assign.yml'
+      - 'pyproject.toml'
+      - 'README.md'
+      - 'MANIFEST.in'
+permissions:
+  contents: read
+jobs:
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
+        platform:
+          - {runner: ubuntu-24.04, target: linux-x86_64, image: manylinux_2_28_x86_64}
+          - {runner: ubuntu-24.04-arm, target: linux-aarch64, image: manylinux_2_28_aarch64}
+          - {runner: macos-15, target: macos-arm64}
+          - {runner: macos-15-intel, target: macos-x86_64}
+          - {runner: windows-2022, target: windows-amd64}
+    runs-on: ${{ matrix.platform.runner }}
+    name: ${{ matrix.platform.target }} / CPython ${{ matrix.python }}
+    timeout-minutes: 45
+    env:
+      RELEASE_TARGET: ${{ matrix.platform.target }}
+      PYTHON_VERSION: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test manylinux wheel
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          MANYLINUX_IMAGE: ${{ matrix.platform.image }}
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/io" -w /io/imci-assign \
+            -e RELEASE_TARGET -e PYTHON_VERSION \
+            "quay.io/pypa/${MANYLINUX_IMAGE}:latest" bash -ec '
+              set -o pipefail
+              git config --global --add safe.directory /io
+              tag=cp${PYTHON_VERSION/./}
+              export PATH="/opt/python/$tag-$tag/bin:$HOME/.cargo/bin:$PATH"
+              curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1 --component rust-docs
+              python -m pip install maturin==1.16.0 numpy pytest packaging twine auditwheel
+              python ../.github/scripts/build_assign.py
+            '
+      - uses: actions/setup-python@v5
+        if: runner.os != 'Linux'
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@master
+        if: runner.os != 'Linux'
+        with:
+          toolchain: '1.100.1'
+          components: rust-docs
+      - name: Install build dependencies
+        if: runner.os != 'Linux'
+        run: python -m pip install maturin==1.16.0 numpy pytest packaging twine
+      - name: Build and test native wheel
+        if: runner.os != 'Linux'
+        working-directory: imci-assign
+        run: python ../.github/scripts/build_assign.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assign-release-${{ matrix.platform.target }}-py${{ matrix.python }}
+          path: |
+            imci-assign/dist/*.whl
+            imci-assign/dist/*.tar.gz
+            imci-assign/dist/*-inventory.txt
+            imci-assign/dist/build-report.txt
+            imci-assign/dist/test-results*.xml
+          if-no-files-found: error
+  scientific:
+    needs: wheels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: assign-release-*
+          path: assign-artifacts
+      - name: Audit distribution inventory
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          files = sorted(p for p in Path("assign-artifacts").rglob("*") if p.name.endswith((".whl", ".tar.gz")))
+          assert len(files) == 21 and len({p.name for p in files}) == 21
+          assert sum(p.suffix == ".whl" for p in files) == 20
+          Path("assign-1.0.0.sha256").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(files, key=lambda p:p.name)))
+          print(Path("assign-1.0.0.sha256").read_text())
+          PY
+      - name: Build umbrella package
+        run: |
+          python -m pip install build 'setuptools==82.0.1' packaging twine
+          python -m build --no-isolation --outdir dist
+          python -m twine check --strict dist/*
+      - name: Install suite with candidate Assign wheel
+        shell: bash
+        run: |
+          python -m pip install dist/*.whl assign-artifacts/assign-release-linux-x86_64-py3.13/*.whl 'imci-cluster==1.0.0' 'imci-landscape==1.0.0'
+          python -m pip check
+          python - <<'PY'
+          from importlib.metadata import version
+          from imci.assign import solve_sparse
+          from imci.cluster import QuantumClustering
+          from imci.landscape import Polynomial, critical_points
+          assert version("imci-scientific") == "1.1.0"
+          for name in ("imci-assign", "imci-cluster", "imci-landscape"):
+              assert version(name) == "1.0.0"
+          assert solve_sparse([0,2,4],[0,1,0,1],[4.,0.,0.,4.],[0,1],[1,1],[1,1],2).objective == 0
+          assert QuantumClustering(1.).fit_predict([[0.],[0.]]).tolist() == [0,0]
+          assert len(critical_points(Polynomial.from_terms({(2,): 1.}), [[1.],[-1.]]).points) == 1
+          PY
+          python -m pip install --no-deps --no-build-isolation --force-reinstall dist/*.tar.gz
+          python -m pip check
+          sha256sum dist/* | sed 's@  dist/@  @' > scientific-1.1.0.sha256
+          cat scientific-1.1.0.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scientific-release-1.1.0
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            assign-1.0.0.sha256
+            scientific-1.1.0.sha256
+          if-no-files-found: error
