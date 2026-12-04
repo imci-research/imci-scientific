@@ -85,3 +85,28 @@ Pool memory figures are retained and live CuPy allocations after the scan,
 not peak memory or total device usage. Use `--distribution clustered` for
 a near-centroid fixture and `--reduced-costs` for nonzero dual potentials
 and migration penalties.
+
+
+### Budget-constrained reference and scaling
+
+`compare_budgeted.py` compares the same sparse graph, exact occupancies,
+integer costs and weighted migration constraint with OR-Tools CP-SAT.
+It records model construction and solver time separately, along with
+incumbents, numerical lower bounds, termination status and a shared
+normalized gap. CP-SAT receives the historical assignment as a hint and
+has an explicit time allowance. A time-limited feasible result is not
+reported as an optimum. The dispersed fixture uses odd modular strides
+on power-of-two destination counts; it is synthetic rather than a
+real-world embedding distribution.
+
+```sh
+python benchmarks/compare_budgeted.py --output budgeted.json
+python benchmarks/compare_budgeted.py --large --work-limit 12000000000 \
+    --output large-budgeted.json
+```
+
+The large cases contain 100,000 and one million rows with nine supplied
+edges per row, including the historical edge. They test the assignment
+solver, not vector distance generation. These runs are diagnostic: a
+feasible work-limited result may have an unmet quality target. No CP-SAT
+comparison is attempted at these scales in this benchmark.
