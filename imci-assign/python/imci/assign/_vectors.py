@@ -40,7 +40,7 @@ class VectorAssignmentResult:
         return _normalized_gap(self.objective, self.lower_bound, self.initial_objective)
 
 
-def _problem(x, centers, initial, migration_costs):
+def _problem(x, centers, initial, migration_costs, backend, device, tile_pairs):
     x = np.asarray(x, dtype=np.float64)
     centers = np.asarray(centers, dtype=np.float64)
     old = _ints(initial, "initial")
@@ -53,7 +53,13 @@ def _problem(x, centers, initial, migration_costs):
         or np.any(a < 0) or sum(map(int, a)) > 2**53
     ):
         raise ValueError("invalid vector inputs")
-    model = VectorCosts(x, centers, old.tolist(), a.astype(np.float64).tolist())
+    if backend == "cpu":
+        model = VectorCosts(x, centers, old.tolist(), a.astype(np.float64).tolist())
+    elif backend == "cuda":
+        from ._cuda import CudaVectorCosts
+        model = CudaVectorCosts(x, centers, old, a, device, tile_pairs)
+    else:
+        raise ValueError("backend must be 'cpu' or 'cuda'")
     return model, old, a, len(centers)
 
 
@@ -73,15 +79,21 @@ def _scan(model, width, potential, multiplier, workers):
     return CandidateGraph(*arrays), lower
 
 
-def build_candidates(x, centers, initial, *, candidate_count=8, workers=1):
+def build_candidates(
+    x, centers, initial, *, candidate_count=8, workers=1,
+    backend="cpu", device=0, tile_pairs=1_048_576,
+):
     """Return exact nearest candidates plus each historical destination.
 
     Ties are resolved by destination index; each CSR row is sorted by index.
     Distances are squared Euclidean. No dense distance matrix is allocated.
-    workers=0 selects the available CPU count.
+    workers=0 selects the available CPU count. backend='cuda' uses FP64
+    distance tiles on the specified device.
     """
     old = _ints(initial, "initial")
-    model, _, _, k = _problem(x, centers, old, np.zeros(len(old), dtype=np.int64))
+    model, _, _, k = _problem(
+        x, centers, old, np.zeros(len(old), dtype=np.int64), backend, device, tile_pairs,
+    )
     width = operator.index(candidate_count)
     if not 1 <= width <= k:
         raise ValueError("candidate_count must be between 1 and the number of centers")
@@ -111,6 +123,7 @@ def solve_vectors(
     x, centers, initial, migration_costs, capacity, budget, *,
     candidate_count=8, max_rounds=3, gap_target=0.005,
     bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
+    backend="cpu", device=0, tile_pairs=1_048_576,
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -119,9 +132,12 @@ def solve_vectors(
     restricted_lower_bound refers only to the last solved candidate graph.
     Bounds are numerical, not interval certificates. The work limit covers
     native transportation operations across rounds, not distance scans.
-    workers controls candidate scans, not transportation solves.
+    workers controls CPU candidate scans. backend='cuda' accelerates the
+    distance and reduced-cost scans only; transportation remains on the CPU.
     """
-    model, old, a, k = _problem(x, centers, initial, migration_costs)
+    model, old, a, k = _problem(
+        x, centers, initial, migration_costs, backend, device, tile_pairs,
+    )
     cap = _ints(capacity, "capacity")
     budget = operator.index(budget)
     width = operator.index(candidate_count)

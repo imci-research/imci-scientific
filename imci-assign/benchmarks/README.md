@@ -30,3 +30,20 @@ seeded embeddings, with exact array agreement checked against the serial
 scan. It includes a 100,000-vector, 128-dimensional fixture. Timings include
 input conversion and candidate transfer to Python. The 4,096-vector
 assignment fixture also measures end-to-end optimization.
+
+## CUDA
+
+`cuda.py` measures FP64 candidate generation, including host-to-device input
+conversion and CSR output. It excludes initial kernel compilation and uses
+an independent CPU reference on the first 2,048 queries. Optional
+`--cpu-full` measures complete CPU scans; `--faiss` and `--cuvs` compare
+flat FP32 nearest-neighbor searches if independently installed. Those
+baselines exclude index construction, do not compute historical edges or
+full-domain dual bounds, and cuVS uses device-resident queries. Report
+these as different workloads, not like-for-like end-to-end speedups.
+The script also checks feasibility of a small GPU-assisted assignment.
+
+```sh
+python benchmarks/cuda.py --cpu-full --output cuda-100k.json
+python benchmarks/cuda.py --n 1000000 --k 4096 --dim 128 --output cuda-1m.json
+```

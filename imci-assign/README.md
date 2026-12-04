@@ -60,6 +60,25 @@ by the transportation work limit. Both vector functions accept `workers`:
 an explicit worker count. Candidate order and row-minimum accumulation
 are independent of worker count. The transportation solver remains serial.
 
+## CUDA
+
+On supported Linux and Windows systems with a compatible NVIDIA driver,
+install the optional CUDA 12 dependencies:
+
+```sh
+python -m pip install -e '.[cuda12,dev]'
+IMCI_REQUIRE_CUDA=1 python -m pytest -q tests/test_cuda.py
+```
+
+Select `backend="cuda"` in either vector function. `device` selects the CUDA
+device and `tile_pairs` bounds the number of distance entries per row tile
+(default 1,048,576; must be at least the number of centers). Inputs are
+copied to device memory. The CUDA backend scans all distances and
+reduced costs in FP64, with stable candidate selection. Floating-point
+reduction order can differ from the CPU implementation. Candidate
+graphs and transportation optimization remain on the host. There is no
+implicit CPU fallback if CUDA is unavailable.
+
 ## Methods and scope
 
 The native backend uses cost-scaling push–relabel with global dual-potential
