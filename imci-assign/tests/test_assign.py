@@ -288,3 +288,58 @@ def test_transport_array_negative_index():
             np.array([-1], dtype=np.int64),
             np.array([0], dtype=np.int64), 1,
         )
+
+
+@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("tolerance", [0.5, 5.0])
+def test_transport_approximate_bound(seed, tolerance):
+    from imci.assign._native import TransportGraph
+
+    rng = np.random.default_rng(seed)
+    n, k = 20, 5
+    old = np.arange(n, dtype=np.int64) % k
+    ptr = np.arange(0, n*k+1, k, dtype=np.int64)
+    dst = np.tile(np.arange(k, dtype=np.int64), n)
+    cost = rng.integers(-100, 101, n*k, dtype=np.int64)
+    cap = np.bincount(old, minlength=k)
+    graph = TransportGraph.from_arrays(ptr, dst, old, k)
+    z, p, work = graph.solve_array(cost, 10000000, tolerance=tolerance)
+    assert z is not None
+    assert np.array_equal(np.bincount(z, minlength=k), cap)
+    objective = cost.reshape(n, k)[np.arange(n), z].sum()
+    bound = (cost.reshape(n, k)-p).min(axis=1).sum()+p@cap
+    exact = graph.solve_array(cost, 10000000, tolerance=0.0)[0]
+    optimum = cost.reshape(n, k)[np.arange(n), exact].sum()
+    assert bound <= optimum+1e-8 <= objective+1e-8
+    # Each changed row uses at most two residual arcs.
+    eps = np.ceil(tolerance*(2*k+1))/(2*k+1)
+    assert objective-optimum <= 2*n*eps+1e-8
+
+
+@pytest.mark.parametrize("tolerance", [-1.0, float("nan"), float("inf")])
+def test_invalid_transport_tolerance(tolerance):
+    with pytest.raises(ValueError, match="transport_tolerance"):
+        solve_sparse([0, 1], [0], [1.0], [0], [1], [1], 0,
+                     transport_tolerance=tolerance)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_approximate_budgeted_assignment(seed):
+    import itertools
+
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    old = np.arange(n, dtype=np.int64) % k
+    a = rng.integers(0, 5, n)
+    d = rng.normal(size=(n, k))*10
+    budget = 5
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(n), z].sum() for z in feasible)
+    r = solve_sparse(np.arange(0, n*k+1, k), np.tile(np.arange(k), n),
+                     d.ravel(), old, a, [2]*k, budget,
+                     transport_tolerance=0.5, recover_cycles=True)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())

@@ -124,3 +124,21 @@ used by default.
 ```sh
 python benchmarks/compare_csr.py --rows 100000 1000000 --output csr.json
 ```
+
+
+### Penalized transportation precision
+
+A positive `transport_tolerance` permits epsilon scaling to stop before
+the exact integer-cost phase. The tolerance is expressed in original
+assignment-cost units per residual arc (before internal integer scaling).
+Feasible occupancies are maintained, and the budgeted solver continues to
+evaluate numerical lower bounds using original floating-point costs.
+Inexact penalized solutions can affect multiplier-search monotonicity;
+the tolerance is not a guarantee of the final budgeted objective gap.
+The default remains zero. For comparison with the exact-transport baseline:
+
+```sh
+python benchmarks/compare_budgeted.py --tolerance 0 0.5 1.0
+python benchmarks/compare_budgeted.py --large --tolerance 0.5 1.0 \
+    --work-limit 12000000000
+```

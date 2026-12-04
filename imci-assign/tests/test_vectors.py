@@ -184,3 +184,16 @@ def test_native_scan_arrays(workers):
     for x, y in zip(a[:3], b[:3]):
         np.testing.assert_array_equal(x, y)
     assert a[3] == b[3]
+
+
+def test_vector_transport_tolerance():
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(24, 4))
+    c = rng.normal(size=(4, 4))
+    old = np.arange(len(x)) % len(c)
+    a = np.ones(len(x), dtype=np.int64)
+    r = solve_vectors(x, c, old, a, [6]*4, 8, candidate_count=2,
+                      transport_tolerance=0.01, recover_cycles=True)
+    assert r.migration == a[r.labels != old].sum() <= 8
+    assert np.array_equal(np.bincount(r.labels, minlength=4), [6]*4)
+    assert r.lower_bound <= r.objective+1e-7
