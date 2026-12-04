@@ -106,7 +106,8 @@ def evaluate(x, c, old, weights, args, fraction):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", choices=["synthetic", "digits"], default="synthetic")
+    parser.add_argument("--dataset", choices=["synthetic", "digits", "movielens"], default="synthetic")
+    parser.add_argument("--archive", help="Path to the original MovieLens 25M ZIP")
     parser.add_argument("--n", type=int, default=100000)
     parser.add_argument("--k", type=int, default=1024)
     parser.add_argument("--dim", type=int, default=32)
@@ -131,10 +132,22 @@ def main():
     if not (args.n >= args.k > 0 and args.dim > 0
             and all(0 <= f <= 1 for f in args.budget)):
         parser.error("invalid dimensions or migration fraction")
-    fixture = digits(args.seed) if args.dataset == "digits" else synthetic(
-        args.n, args.k, args.dim, args.seed,
-    )
     metadata = dict(vars(args), numpy=np.__version__, platform=platform.platform())
+    if args.dataset == "movielens":
+        if not args.archive:
+            parser.error("--archive is required for MovieLens")
+        from movielens import fixture as movielens_fixture, nearest_reference
+
+        fixture, dataset_meta = movielens_fixture(
+            args.archive, args.n, args.k, args.dim, args.seed,
+        )
+        metadata.update(dataset_meta)
+        reference = nearest_reference(*fixture)
+    else:
+        fixture = digits(args.seed) if args.dataset == "digits" else synthetic(
+            args.n, args.k, args.dim, args.seed,
+        )
+        reference = {}
     if args.dataset == "digits":
         import sklearn
         metadata["sklearn"] = sklearn.__version__
@@ -142,6 +155,7 @@ def main():
     rows = []
     for fraction in args.budget:
         row = evaluate(*fixture, args, fraction)
+        row.update(reference)
         rows.append(row)
         print(json.dumps(row, allow_nan=False), flush=True)
         with open(args.output, "w") as f:

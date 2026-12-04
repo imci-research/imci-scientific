@@ -1,0 +1,48 @@
+name: Validate MovieLens reassignment
+on:
+  push:
+    branches: ['dev/imci-assign']
+    paths:
+      - 'imci-assign/benchmarks/movielens.py'
+      - '.github/workflows/test-assign-movielens.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  movielens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    defaults:
+      run:
+        working-directory: imci-assign
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native package
+        run: |
+          python -m pip install maturin numpy scipy pandas scikit-learn
+          python -m venv --system-site-packages .venv
+          source .venv/bin/activate
+          maturin develop --release
+      - name: Retrieve and verify MovieLens 25M
+        run: |
+          curl -fL --retry 3 --max-time 300 https://files.grouplens.org/datasets/movielens/ml-25m.zip -o ml-25m.zip
+          curl -fL --retry 3 --max-time 60 https://files.grouplens.org/datasets/movielens/ml-25m.zip.md5 -o ml-25m.zip.md5
+          python -c "import hashlib,pathlib,re; expected=re.search(r'[a-fA-F0-9]{32}',pathlib.Path('ml-25m.zip.md5').read_text()).group().lower(); f=open('ml-25m.zip','rb'); assert hashlib.file_digest(f,'md5').hexdigest()==expected"
+      - name: Reassign 100000 user embeddings
+        run: .venv/bin/python benchmarks/vector_reassignment.py --dataset movielens --archive ml-25m.zip --n 100000 --k 256 --dim 32 --budget 0.01 0.05 0.2 --workers 4 --tolerance 0.0001 --search secant --warm-rounds --warm-duals --staged-rounds --rounds 4 --work-limit 3000000000 --output movielens-reassignment.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assign-movielens-aggregate
+          path: imci-assign/movielens-reassignment.json
+          if-no-files-found: warn

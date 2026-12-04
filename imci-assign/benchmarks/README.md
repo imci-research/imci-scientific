@@ -293,3 +293,40 @@ recomputed on the original costs before adoption. This coordinate
 update does not solve the coupled occupancy/multiplier problem, but can
 improve its lower bound without another transportation solve.
 The sparse interface exposes it as `refine_multiplier=True`.
+
+
+### MovieLens 25M user-embedding reassignment
+
+The [MovieLens 25M dataset](https://grouplens.org/datasets/movielens/25m/)
+contains ratings from a real movie recommendation service. A seeded
+sample of 100,000 users is split chronologically within each user:
+the first 80% of ratings form the historical snapshot, and all ratings
+form the updated snapshot. This is a per-user retrospective simulation,
+not a globally chronological deployment or recommendation accuracy
+evaluation. L2-normalized sparse rating rows are projected onto the
+same 32-dimensional truncated-SVD item basis fitted on historical
+ratings, then normalized. Historical MiniBatchKMeans assignments define
+256 destination occupancies. Updated centers are the means of updated
+embeddings in their historical groups. Unit weights count changed
+user assignments. The benchmark compares migration budgets of 1%, 5%
+and 20%, reporting exact occupancy preservation, objective reduction,
+numerical lower bounds, work and runtime. A nearest-center reference
+ignores both constraints and reports its occupancy deviation separately.
+
+Download the original archive from GroupLens and verify its published
+checksum. The source archive is not bundled or redistributed. Only
+aggregate metrics and dataset provenance are included in CI artifacts.
+Use is subject to the [dataset terms](https://files.grouplens.org/datasets/movielens/ml-25m-README.html),
+including attribution and restrictions on commercial use.
+
+```sh
+python -m pip install scipy pandas scikit-learn
+python benchmarks/vector_reassignment.py --dataset movielens --archive ml-25m.zip \
+    --n 100000 --k 256 --dim 32 --budget 0.01 0.05 0.2 \
+    --tolerance 0.0001 --search secant --warm-rounds --warm-duals \
+    --staged-rounds --rounds 4 --work-limit 3000000000
+```
+
+Reference: F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens
+Datasets: History and Context. ACM Transactions on Interactive Intelligent
+Systems 5(4), Article 19. https://doi.org/10.1145/2827872.
