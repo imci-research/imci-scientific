@@ -323,3 +323,52 @@ def test_gemm_assignment(cuda):
     np.testing.assert_array_equal(ref.labels, actual.labels)
     assert ref.objective == actual.objective
     assert ref.lower_bound == actual.lower_bound
+
+
+@pytest.mark.parametrize("precision,ties", [("fused", False), ("gemm", False), ("fused", True)])
+def test_cuda_profile(cuda, precision, ties):
+    from collections import Counter
+    from imci.assign._cuda import CudaVectorCosts
+
+    class Profile:
+        def __init__(self):
+            self.counts = Counter()
+            self.stages = Counter()
+
+        def add(self, name, count):
+            self.counts[name] += count
+
+        def mark(self, stage, synchronize=True):
+            self.stages[stage] += 1
+
+    c = np.arange(257, dtype=np.float64)[:, None]*10
+    x = np.array([[530.25], [70.5], [310.75], [190.125]])
+    if ties:
+        c[:] = 0.0
+        x[:] = 0.0
+    old = np.array([3, 60, 2, 48])
+    weights = np.zeros(4)
+    model = CudaVectorCosts(x, c, old, weights, 0, 514, precision=precision)
+    ref = model.scan(2, np.zeros(257), 0.0)
+    profile = Profile()
+    model.profile = profile
+    actual = model.scan(2, np.zeros(257), 0.0)
+    for a, b in zip(ref[:3], actual[:3]):
+        np.testing.assert_array_equal(a, b)
+    assert ref[3] == actual[3]
+    assert profile.counts["tiles"] == 2
+    assert profile.counts["screened_pairs"] == 4*257
+    assert profile.counts["fused_attempted_rows"] == 4
+    assert profile.stages["csr_assembly"] == 2
+    if precision == "gemm":
+        assert profile.counts["gemm_tiles"] == 2
+    if ties:
+        assert profile.counts["fallback_rows"] == 4
+        assert profile.counts["fused_failed_rows"] == 4
+        assert profile.counts["fused_eligible_pairs"] == 4*257
+        assert profile.counts["fused_refined_pairs"] == 0
+        assert profile.counts["fp64_pairs"] == 4*257
+    elif precision == "fused":
+        assert profile.counts["fallback_rows"] == 0
+        assert profile.counts["fused_refined_pairs"] >= 8
+        assert profile.counts["fused_eligible_pairs"] == profile.counts["fused_refined_pairs"]

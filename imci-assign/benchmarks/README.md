@@ -61,3 +61,27 @@ unchanged. Benchmark timings include all fallbacks and host CSR assembly.
 Add `--gemm` to compare FP16 GEMM screening with the direct fused backend.
 Use `--fused --gemm --full-agreement` to verify every candidate against
 FP64. GEMM timing includes input conversion and fallback scans.
+
+
+### CUDA scan profiling
+
+```sh
+python benchmarks/profile_cuda.py --n 1000000 --k 4096 --dim 128 \
+    --tile-pairs 262144 1048576 4194304 --width 8 \
+    --backend fused gemm --output cuda-profile.json
+```
+
+The benchmark separates model setup from ordinary scans and compares all
+CSR arrays and the full-domain row-minimum sum to an FP64 reference.
+A separate diagnostic scan synchronizes the current CUDA stream between
+stages. Its timings include synchronization and Python overhead; they are
+not kernel-only timings and should not be used as throughput measurements.
+Selection and refinement are timed together because they share a kernel.
+Fallback includes all recomputation and transfers for affected tiles.
+Telemetry counts attempted screening pairs, eligible and refined pairs,
+failed rows, and rows recomputed by tile fallback. FP64 and mixed
+refinement counters include fallback work. Missing counters denote zero.
+Pool memory figures are retained and live CuPy allocations after the scan,
+not peak memory or total device usage. Use `--distribution clustered` for
+a near-centroid fixture and `--reduced-costs` for nonzero dual potentials
+and migration penalties.
