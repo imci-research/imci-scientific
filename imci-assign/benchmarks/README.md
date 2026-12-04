@@ -159,3 +159,43 @@ python benchmarks/compare_budgeted.py --tolerance 0 1.0 --search bisection secan
 python benchmarks/compare_budgeted.py --large --tolerance 1.0 \
     --search bisection secant --work-limit 12000000000
 ```
+
+
+### End-to-end vector reassignment
+
+`vector_reassignment.py` times the complete public `solve_vectors`
+interface, including distance generation, sparse graph expansion,
+transportation solves and full-domain numerical bounds. The synthetic
+fixture generates embeddings around deployed centers, perturbs the
+centers and optimizes reassignment with fixed historical occupancies
+and weighted migration budgets. The fixture is deterministic; its
+migration weights and centroid drift are simulated.
+
+```sh
+python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32
+python benchmarks/vector_reassignment.py --n 1000000 --k 4096 --dim 32
+```
+
+The public-data fixture uses scikit-learn's bundled UCI optical
+recognition of handwritten digits data (1,797 samples, 64 features).
+K-means is fitted to a seeded quarter of the observations; deployed
+assignments are obtained for all observations, then each center is
+updated to the mean of its assigned records. Historical occupancies
+remain fixed and unit migration weights count reassigned records.
+This is a simulated centroid update on real measurements, not a
+production recommender-system experiment. The unconstrained nearest
+assignment is reported separately, including occupancy deviations.
+
+```sh
+python -m pip install scikit-learn
+python benchmarks/vector_reassignment.py --dataset digits --budget 0.01 0.05 0.2 --tolerance 0
+```
+
+An independent chunked objective computation and exact integer
+occupancy and migration checks validate every returned assignment.
+The reported full-domain gap is distinct from the restricted graph gap.
+A completed diagnostic run does not imply the requested gap was met.
+The CPU fixtures use 32-dimensional embeddings at large scales to bound
+runner cost. CUDA backends can be selected explicitly; their default
+tile size in this benchmark is 4,194,304 pairs. Fixture construction
+and independent validation are excluded from the timed solver call.
