@@ -436,3 +436,73 @@ def test_sparse_initial_multiplier(search):
     assert r.migration == 2
     assert r.initial_objective == 40
     assert r.lower_bound <= 20+1e-8
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_native_dual_seed(seed):
+    from imci.assign._native import TransportGraph
+
+    rng = np.random.default_rng(seed)
+    n, k = 20, 5
+    old = np.arange(n, dtype=np.int64) % k
+    ptr = np.arange(0, n*k+1, k, dtype=np.int64)
+    dst = np.tile(np.arange(k, dtype=np.int64), n)
+    costs = rng.integers(-100, 101, n*k, dtype=np.int64)
+    cap = np.bincount(old, minlength=k)
+    reference = TransportGraph.from_arrays(ptr, dst, old, k)
+    z, p, _ = reference.solve_array(costs, 10000000)
+    assert z is not None
+    optimum = costs.reshape(n, k)[np.arange(n), z].sum()
+    graph = TransportGraph.from_arrays(ptr, dst, old, k)
+    for hint in (p, rng.normal(size=k)*100, p+10000.0):
+        candidate, potential, _ = graph.solve_array(
+            costs, 10000000, seed=hint.tolist(),
+        )
+        assert candidate is not None
+        assert np.array_equal(np.bincount(candidate, minlength=k), cap)
+        assert costs.reshape(n, k)[np.arange(n), candidate].sum() == optimum
+        bound = (costs.reshape(n, k)-potential).min(axis=1).sum()+potential@cap
+        assert bound <= optimum+1e-8
+
+
+@pytest.mark.parametrize("hint", [[1.0], [1.0, float("nan")], [0.0, float("inf")]])
+def test_invalid_initial_potential(hint):
+    with pytest.raises(ValueError, match="initial_potential"):
+        solve_sparse([0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
+                     [0, 1], [1, 1], [1, 1], 2, initial_potential=hint)
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_rescaled_sparse_potentials(seed):
+    import itertools
+
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    old = np.arange(n, dtype=np.int64) % k
+    a = rng.integers(1, 5, n)
+    d = rng.integers(-100, 100, (n, k)).astype(float)
+    budget = int(a.sum()//3)
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(n), z].sum() for z in feasible)
+    r = solve_sparse(np.arange(0, n*k+1, k), np.tile(np.arange(k), n),
+                     d.ravel(), old, a, [2]*k, budget,
+                     initial_potential=rng.normal(size=k)*10,
+                     rescale_potentials=True, multiplier_search="secant",
+                     recover_cycles=True)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
+
+
+def test_seeded_transport_work_limit():
+    from imci.assign._native import TransportGraph
+
+    ptr = np.array([0, 2, 4], dtype=np.int64)
+    dst = np.array([0, 1, 0, 1], dtype=np.int64)
+    old = np.array([0, 1], dtype=np.int64)
+    costs = np.array([4, 0, 0, 4], dtype=np.int64)
+    graph = TransportGraph.from_arrays(ptr, dst, old, 2)
+    assert graph.solve_array(costs, 1, seed=[0.0, 1.0])[0] is None
+    assert graph.solve_array(costs, 100000, seed=[0.0, 1.0])[0].tolist() == [1, 0]

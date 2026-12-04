@@ -213,3 +213,18 @@ it lies inside the first search bracket.
 python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 \
     --search secant --warm-rounds --work-limit 3000000000
 ```
+
+
+The optional `warm_duals=True` vector control carries destination dual
+potentials to expanded candidate graphs and rescales them when the
+integer-cost representation changes. Row potentials are reconstructed
+from the current feasible assignment. The initial residual epsilon is
+recomputed, so a warm start does not assume optimality of the previous
+assignment on the expanded graph. The sparse interface exposes
+`initial_potential` (original cost units) and `rescale_potentials`
+separately. Numerical bounds continue to be evaluated on original costs.
+
+```sh
+python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 \
+    --search secant --warm-rounds --warm-duals --work-limit 3000000000
+```

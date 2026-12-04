@@ -233,3 +233,26 @@ def test_warm_vector_rounds(seed):
     assert r.migration == a[r.labels != old].sum() <= budget
     assert np.isclose(r.initial_objective, d[np.arange(n), old].sum())
     assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_vector_dual_warm_rounds(seed):
+    rng = np.random.default_rng(seed)
+    n, k = 6, 3
+    x = rng.normal(size=(n, 4))
+    c = rng.normal(size=(k, 4))
+    old = np.repeat(np.arange(k), 2)
+    a = rng.integers(1, 5, n)
+    budget = 5
+    d = ((x[:, None]-c[None, :])**2).sum(axis=2)
+    feasible = [z for z in set(itertools.permutations(old))
+                if a[np.asarray(z) != old].sum() <= budget]
+    optimum = min(d[np.arange(n), z].sum() for z in feasible)
+    r = solve_vectors(x, c, old, a, [2]*k, budget,
+                      candidate_count=1, max_rounds=4, warm_rounds=True,
+                      warm_duals=True, multiplier_search="secant",
+                      transport_tolerance=0.01, recover_cycles=True)
+    assert r.lower_bound <= optimum+1e-7 <= r.objective+1e-7
+    assert np.array_equal(np.bincount(r.labels, minlength=k), [2]*k)
+    assert r.migration == a[r.labels != old].sum() <= budget
+    assert np.isclose(r.objective, d[np.arange(n), r.labels].sum())
