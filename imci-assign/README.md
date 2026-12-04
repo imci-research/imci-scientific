@@ -43,3 +43,10 @@ License: But Not Amazon License 1.0. See LICENSE. Release dependency locking
 and third-party notices must be completed before distribution.
 
 Run the synthetic scaling benchmark with `python benchmarks/scale.py`.
+
+The native optimizer uses periodic global price updates based on reverse
+shortest paths to residual deficit nodes. The development scaling gate
+requires a completed solve and a normalized bound gap of at most 1% on
+its synthetic fixtures. `benchmarks/compare_transport.py` compares the
+unconstrained integer transportation subproblem against OR-Tools (an
+optional benchmark dependency, not a runtime dependency).

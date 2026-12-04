@@ -102,3 +102,20 @@ def test_sparse_budget_reference(seed):
     assert np.array_equal(np.bincount(r.labels,minlength=k),[3,3,3])
     assert r.migration == a[r.labels!=old].sum() <= 10
     assert r.lower_bound <= opt + 1e-7 <= r.objective + 1e-7
+
+@pytest.mark.parametrize("n", [16,64,256])
+def test_long_cycle(n):
+    old=np.arange(n,dtype=np.int64)
+    dst=np.sort(np.stack([old,(old+1)%n],axis=1),axis=1)
+    ptr=np.arange(0,2*n+1,2)
+    costs=np.where(dst==old[:,None],10,0).astype(np.int64)
+    z,_,_=transport(ptr.tolist(),dst.ravel().tolist(),costs.ravel().tolist(),
+                    old.tolist(),n,10000000)
+    assert np.array_equal(z,(old+1)%n)
+
+def test_disconnected_residual_components():
+    old=[0,1,2,3]
+    ptr=[0,2,4,5,6]
+    dst=[0,1,0,1,2,3]
+    z,_,_=transport(ptr,dst,[10,0,0,10,7,9],old,4,1000000)
+    assert z == [1,0,2,3]

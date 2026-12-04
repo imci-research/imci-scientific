@@ -19,6 +19,7 @@ def instance(n,k,degree,seed):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output",default="benchmark.csv")
+    parser.add_argument("--require-progress",action="store_true")
     args=parser.parse_args()
     rows=[]
     for n,k,degree in [(1024,64,5),(16384,256,5),(100000,1024,5)]:
@@ -46,6 +47,8 @@ def main():
         writer=csv.DictWriter(f,fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
+    if args.require_progress and any(r['flow_solves']==0 or r['gap']>0.01 for r in rows):
+        raise SystemExit('budgeted scaling gate failed: require at least one completed solve and normalized gap <= 1%')
 
 if __name__=="__main__":
     main()

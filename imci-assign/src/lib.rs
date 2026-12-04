@@ -1,6 +1,7 @@
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 #[derive(Clone, Copy)]
 struct Edge {
@@ -28,6 +29,53 @@ fn spend(work: &mut u64, limit: u64) -> Result<(), &'static str> {
     Ok(())
 }
 
+// Reverse shortest paths to deficit nodes in the residual graph.
+// For an epsilon-optimal residual arc, floor(r/eps)+1 is nonnegative.
+// Subtracting epsilon times the shortest-path labels preserves epsilon
+// optimality and creates admissible paths to deficits.
+fn global_prices(g: &[Vec<Edge>], p: &mut [i128], excess: &[i64],
+                 eps: i128, work: &mut u64, limit: u64) -> Result<(), &'static str> {
+    let v = g.len();
+    let mut dist = vec![i128::MAX; v];
+    let mut heap = BinaryHeap::new();
+    for u in 0..v {
+        if excess[u] < 0 {
+            dist[u] = 0;
+            heap.push(Reverse((0i128,u)));
+        }
+    }
+    while let Some(Reverse((d,u))) = heap.pop() {
+        spend(work,limit)?;
+        if d != dist[u] { continue; }
+        for e in &g[u] {
+            spend(work,limit)?;
+            let w = e.to;
+            let back = g[w][e.rev];
+            if back.cap == 0 { continue; }
+            let r = reduced(back,w,p);
+            if r < -eps { return Err("epsilon invariant failed"); }
+            let length = r.div_euclid(eps)+1;
+            let nd = d.checked_add(length).ok_or("distance overflow")?;
+            if nd < dist[w] {
+                dist[w] = nd;
+                heap.push(Reverse((nd,w)));
+            }
+        }
+    }
+    let max_dist = dist.iter().copied().filter(|&d| d != i128::MAX).max().unwrap_or(0);
+    for u in 0..v {
+        spend(work,limit)?;
+        if dist[u] == i128::MAX && excess[u] > 0 {
+            return Err("active node cannot reach deficit");
+        }
+        let d = if dist[u] == i128::MAX { max_dist } else { dist[u] };
+        let delta = eps.checked_mul(d).ok_or("price overflow")?;
+        p[u] = p[u].checked_sub(delta).ok_or("price overflow")?;
+        if p[u].unsigned_abs() > (1u128 << 110) { return Err("price overflow"); }
+    }
+    Ok(())
+}
+
 // Feasible-flow epsilon scaling. Integer costs are multiplied by V+1.
 fn optimize(
     g: &mut [Vec<Edge>], p: &mut [i128], n: usize,
@@ -35,6 +83,7 @@ fn optimize(
 ) -> Result<Vec<usize>, &'static str> {
     let v = g.len();
     let mut excess = vec![0i64; v];
+    let update_interval = (g.iter().map(|e| e.len() as u64).sum::<u64>()).saturating_mul(8).max(1);
     loop {
         eps = ((eps+3)/4).max(1);
         for u in 0..v {
@@ -46,10 +95,19 @@ fn optimize(
                 }
             }
         }
+        if excess.iter().any(|&x| x > 0) {
+            global_prices(g,p,&excess,eps,work,limit)?;
+        }
+        let mut last_update = *work;
         let mut active: VecDeque<usize> = (0..v).filter(|&u| excess[u]>0).collect();
         let mut cur = vec![0usize; v];
         while let Some(u) = active.pop_front() {
             while excess[u] > 0 {
+                if *work - last_update >= update_interval {
+                    global_prices(g,p,&excess,eps,work,limit)?;
+                    cur.fill(0);
+                    last_update = *work;
+                }
                 spend(work,limit)?;
                 if cur[u] == g[u].len() {
                     let mut best = None::<i128>;
