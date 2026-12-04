@@ -14,6 +14,7 @@ void fused_select(
     const float* raw, const double* x, const double* centers,
     const long long* old, const double* weights, const double* potential,
     const double* xerr, const double* cerr, const double* pmax,
+    const double* screen_error, int gemm,
     long long first, long long k, long long dim, int width, double multiplier,
     long long* out_index, double* out_cost, double* out_min, int* status
 ) {
@@ -55,6 +56,13 @@ void fused_select(
         double err = rounding + 2.0*sqrt(largest+rounding)*e + e*e;
         envelope = 2.0*err + 64.0*2.220446049250313e-16*(dim+8)*
             (1.0+largest+err+pmax[0]+fabs(penalty));
+        if (gemm) {
+            // GEMM uses an absolute norm-based error bound, not a relative
+            // bound on the potentially cancellation-dominated distances.
+            const double err = screen_error[row];
+            envelope = err + 64.0*2.220446049250313e-16*(dim+8)*
+                (1.0+largest+err+pmax[0]+fabs(penalty));
+        }
         if (!isfinite(envelope)) invalid = 1;
     }
     __syncthreads();

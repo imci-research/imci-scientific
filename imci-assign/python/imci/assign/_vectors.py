@@ -55,14 +55,14 @@ def _problem(x, centers, initial, migration_costs, backend, device, tile_pairs):
         raise ValueError("invalid vector inputs")
     if backend == "cpu":
         model = VectorCosts(x, centers, old.tolist(), a.astype(np.float64).tolist())
-    elif backend in ("cuda", "cuda_mixed", "cuda_fused"):
+    elif backend in ("cuda", "cuda_mixed", "cuda_fused", "cuda_gemm"):
         from ._cuda import CudaVectorCosts
         model = CudaVectorCosts(
             x, centers, old, a, device, tile_pairs,
-            precision={"cuda": "fp64", "cuda_mixed": "mixed", "cuda_fused": "fused"}[backend],
+            precision={"cuda": "fp64", "cuda_mixed": "mixed", "cuda_fused": "fused", "cuda_gemm": "gemm"}[backend],
         )
     else:
-        raise ValueError("backend must be 'cpu', 'cuda', 'cuda_mixed' or 'cuda_fused'")
+        raise ValueError("backend must be 'cpu', 'cuda', 'cuda_mixed', 'cuda_fused' or 'cuda_gemm'")
     return model, old, a, len(centers)
 
 
@@ -94,6 +94,7 @@ def build_candidates(
     distance tiles on the specified device. backend='cuda_mixed' screens in
     FP32 and refines eligible distances in FP64. backend='cuda_fused'
     uses a fused GPU selection and refinement kernel when supported.
+    backend='cuda_gemm' screens with FP16 GEMM and FP32 accumulation.
     """
     old = _ints(initial, "initial")
     model, _, _, k = _problem(
@@ -140,7 +141,8 @@ def solve_vectors(
     workers controls CPU candidate scans. backend='cuda' accelerates the
     distance and reduced-cost scans only; transportation remains on the CPU.
     backend='cuda_mixed' enables FP32 screening with FP64 refinement;
-    backend='cuda_fused' uses fused candidate selection and refinement.
+    backend='cuda_fused' uses fused candidate selection and refinement;
+    backend='cuda_gemm' uses FP16 GEMM screening with FP64 refinement.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,

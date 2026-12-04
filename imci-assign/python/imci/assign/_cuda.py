@@ -95,8 +95,8 @@ class CudaVectorCosts:
             raise ValueError("device must be nonnegative and tile_pairs between k and 2**27")
         if not np.isfinite(x).all() or not np.isfinite(centers).all():
             raise ValueError("invalid vector inputs")
-        if precision not in ("fp64", "mixed", "fused"):
-            raise ValueError("precision must be 'fp64', 'mixed' or 'fused'")
+        if precision not in ("fp64", "mixed", "fused", "gemm"):
+            raise ValueError("precision must be 'fp64', 'mixed', 'fused' or 'gemm'")
         self.precision = precision
         self.cp = cp
         self.device = device
@@ -114,7 +114,10 @@ class CudaVectorCosts:
             self.screen = None
             self.refine = None
             self.fused = None
-            if precision in ("mixed", "fused") and dim <= 4096:
+            self.gemm = None
+            self.gemm_tiles = 0
+            self.fused_fallback_tiles = 0
+            if precision in ("mixed", "fused", "gemm") and dim <= 4096:
                 # The screening error model assumes normal FP32 arithmetic,
                 # with a separate absolute allowance for underflow.
                 maximum = max(float(np.max(np.abs(x))), float(np.max(np.abs(centers))))
@@ -129,11 +132,14 @@ class CudaVectorCosts:
                     self.refine = cp.RawKernel(
                         _SOURCE, "refine_distances", options=("--fmad=false",),
                     )
-                    if precision == "fused":
+                    if precision in ("fused", "gemm"):
                         from ._fused import SOURCE
                         self.fused = cp.RawKernel(
                             SOURCE, "fused_select", options=("--fmad=false",),
                         )
+                        if precision == "gemm" and maximum <= 60000 and k <= 4096:
+                            from ._gemm import GemmScreen
+                            self.gemm = GemmScreen(cp, self.x, self.centers)
 
     def _fp64_tile(self, first, last, width, p, multiplier):
         cp = self.cp
@@ -249,12 +255,18 @@ class CudaVectorCosts:
             return self._mixed_tile(first, last, width, p, multiplier)
         rows = last-first
         pairs = rows*self.k
-        raw = cp.empty((rows, self.k), dtype=cp.float32)
-        self.screen(
-            ((pairs+3)//4,), (128,),
-            (self.x32, self.centers32, np.int64(first), np.int64(rows),
-             np.int64(self.k), np.int64(self.dim), raw),
-        )
+        use_gemm = self.gemm is not None
+        if use_gemm:
+            raw, envelope = self.gemm.tile(first, last)
+            self.gemm_tiles += 1
+        else:
+            raw = cp.empty((rows, self.k), dtype=cp.float32)
+            self.screen(
+                ((pairs+3)//4,), (128,),
+                (self.x32, self.centers32, np.int64(first), np.int64(rows),
+                 np.int64(self.k), np.int64(self.dim), raw),
+            )
+            envelope = self.x_error
         indices = cp.empty((rows, width+1), dtype=cp.int64)
         costs = cp.empty((rows, width+1), dtype=cp.float64)
         minima = cp.empty(rows, dtype=cp.float64)
@@ -263,13 +275,14 @@ class CudaVectorCosts:
         self.fused(
             (rows,), (256,),
             (raw, self.x, self.centers, self.old, self.weights, p,
-             self.x_error, self.center_error, potential_max,
-             np.int64(first), np.int64(self.k), np.int64(self.dim),
+             self.x_error, self.center_error, potential_max, envelope,
+             np.int32(use_gemm), np.int64(first), np.int64(self.k), np.int64(self.dim),
              np.int32(width), np.float64(multiplier),
              indices, costs, minima, status),
             shared_mem=self.k*8,
         )
         if bool(status.any()):
+            self.fused_fallback_tiles += 1
             return self._mixed_tile(first, last, width, p, multiplier)
         return cp.asnumpy(indices), cp.asnumpy(costs), cp.asnumpy(minima)
 
@@ -297,7 +310,7 @@ class CudaVectorCosts:
                 last = min(self.n, first+self.tile_rows)
                 rows = last-first
                 tile = {"fp64": self._fp64_tile, "mixed": self._mixed_tile,
-                        "fused": self._fused_tile}[self.precision]
+                        "fused": self._fused_tile, "gemm": self._fused_tile}[self.precision]
                 all_indices, all_costs, minima[first:last] = tile(
                     first, last, width, p, multiplier,
                 )
