@@ -199,3 +199,17 @@ The CPU fixtures use 32-dimensional embeddings at large scales to bound
 runner cost. CUDA backends can be selected explicitly; their default
 tile size in this benchmark is 4,194,304 pairs. Fixture construction
 and independent validation are excluded from the timed solver call.
+
+
+Graph expansion can optionally reuse a feasible incumbent and the
+preceding multiplier via `warm_rounds=True` in `solve_vectors`.
+The historical labels and original objective remain unchanged.
+The sparse interface also accepts `initial_solution` and
+`initial_multiplier` independently. The initial solution must be
+feasible on the supplied graph; a multiplier hint is used only if
+it lies inside the first search bracket.
+
+```sh
+python benchmarks/vector_reassignment.py --n 100000 --k 1024 --dim 32 \
+    --search secant --warm-rounds --work-limit 3000000000
+```

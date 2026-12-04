@@ -73,7 +73,7 @@ def solve_sparse(
     indptr, indices, costs, initial, migration_costs, capacity, budget,
     *, bisections=24, work_limit=100_000_000, warm_prices=True,
     gap_target=None, recover_cycles=False, transport_tolerance=0.0,
-    multiplier_search="bisection",
+    multiplier_search="bisection", initial_solution=None, initial_multiplier=None,
 ):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
@@ -90,6 +90,9 @@ def solve_sparse(
     multiplier search is heuristic for inexact penalized solves.
     multiplier_search='secant' uses an independent-row initial estimate
     and safeguarded intersections of penalized objective lines.
+    initial_solution optionally supplies a feasible incumbent on the graph;
+    initial_multiplier supplies a first search proposal. Neither changes
+    the historical assignment, migration costs or initial objective.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -146,7 +149,26 @@ def solve_sparse(
         raise ValueError("objective overflow")
 
     migration = 0
-    graph = TransportGraph.from_arrays(ptr, dst, old, k)
+    if initial_multiplier is not None:
+        initial_multiplier = float(initial_multiplier)
+        if not math.isfinite(initial_multiplier) or initial_multiplier < 0:
+            raise ValueError("initial_multiplier must be finite and nonnegative")
+    if initial_solution is not None:
+        start = _ints(initial_solution, "initial_solution")
+        if (start.shape != old.shape or np.any(start < 0) or np.any(start >= k)
+                or not np.array_equal(np.bincount(start, minlength=k), cap)):
+            raise ValueError("initial_solution has invalid occupancies")
+        start_migration = int(a[start != old].sum())
+        selected = dst == start[rows]
+        if start_migration > budget or np.count_nonzero(selected) != n:
+            raise ValueError("initial_solution is infeasible on the graph")
+        start_costs = d[selected]
+        start_objective = float(start_costs.sum())
+        if not math.isfinite(start_objective):
+            raise ValueError("initial_solution objective overflow")
+        if start_objective < upper:
+            best, best_costs, upper, migration = start, start_costs, start_objective, start_migration
+    graph = TransportGraph.from_arrays(ptr, dst, best, k)
     solves = work = 0
     status = "multiplier_limit"
     samples = {}
@@ -229,6 +251,8 @@ def solve_sparse(
                 if (proposal is not None and math.isfinite(proposal)
                         and lo+guard < proposal < hi-guard):
                     mid = proposal
+            if iteration == 0 and initial_multiplier is not None and lo < initial_multiplier < hi:
+                mid = initial_multiplier
             if mid == lo or mid == hi:
                 break
             if run(mid) > budget:

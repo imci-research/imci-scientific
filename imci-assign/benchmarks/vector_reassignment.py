@@ -66,7 +66,7 @@ def evaluate(x, c, old, weights, args, fraction):
         bisections=16, work_limit=args.work_limit, workers=args.workers,
         backend=args.backend, device=args.device, tile_pairs=args.tile_pairs,
         recover_cycles=True, transport_tolerance=args.tolerance,
-        multiplier_search=args.search,
+        multiplier_search=args.search, warm_rounds=args.warm_rounds,
     )
     elapsed = perf_counter()-start
     observed = objective(x, c, result.labels)
@@ -114,6 +114,7 @@ def main():
     parser.add_argument("--budget", type=float, nargs="+", default=[0.2])
     parser.add_argument("--tolerance", type=float, default=0.05)
     parser.add_argument("--search", choices=["bisection", "secant"], default="bisection")
+    parser.add_argument("--warm-rounds", action="store_true")
     parser.add_argument("--work-limit", type=int, default=12000000000)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--backend", choices=["cpu", "cuda", "cuda_mixed", "cuda_fused", "cuda_gemm"],

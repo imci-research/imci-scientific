@@ -122,7 +122,7 @@ def solve_vectors(
     candidate_count=8, max_rounds=3, gap_target=0.005,
     bisections=24, work_limit=100_000_000, warm_prices=True, workers=1,
     backend="cpu", device=0, tile_pairs=1_048_576, recover_cycles=False,
-    transport_tolerance=0.0, multiplier_search="bisection",
+    transport_tolerance=0.0, multiplier_search="bisection", warm_rounds=False,
 ):
     """Solve fixed-center assignment with adaptive sparse candidate expansion.
 
@@ -139,6 +139,8 @@ def solve_vectors(
     recover_cycles enables capacity-preserving incumbent recovery.
     transport_tolerance controls optional early stopping in penalized solves.
     multiplier_search selects bisection or safeguarded secant proposals.
+    warm_rounds reuses a feasible incumbent and the preceding multiplier
+    when the candidate graph expands. Historical assignments are unchanged.
     """
     model, old, a, k = _problem(
         x, centers, initial, migration_costs, backend, device, tile_pairs,
@@ -166,13 +168,17 @@ def solve_vectors(
     best = None
     work = solves = 0
     status = "round_limit"
+    prior_multiplier = None
     for round_index in range(1, max_rounds + 1):
         result = solve_sparse(
             graph.indptr, graph.indices, graph.costs, old, a, cap, budget,
             bisections=bisections, work_limit=work_limit-work,
             warm_prices=warm_prices, gap_target=gap_target, recover_cycles=recover_cycles,
             transport_tolerance=transport_tolerance, multiplier_search=multiplier_search,
+            initial_solution=best.labels if warm_rounds and best is not None else None,
+            initial_multiplier=prior_multiplier if warm_rounds else None,
         )
+        prior_multiplier = result.multiplier
         work += result.work
         solves += result.flow_solves
         if best is None or result.objective < best.objective:

@@ -392,3 +392,47 @@ def test_invalid_multiplier_search():
     with pytest.raises(ValueError, match="multiplier_search"):
         solve_sparse([0, 1], [0], [1.], [0], [1], [1], 0,
                      multiplier_search="unknown")
+
+
+def test_sparse_initial_solution_work_limit():
+    r = solve_sparse([0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
+                     [0, 1], [1, 1], [1, 1], 2,
+                     initial_solution=[1, 0], work_limit=1)
+    assert r.labels.tolist() == [1, 0]
+    assert r.objective == 0
+    assert r.initial_objective == 8
+    assert r.migration == 2
+    assert r.lower_bound <= r.objective
+
+
+@pytest.mark.parametrize("start,budget", [([0, 0], 2), ([1, 0], 1), ([0, 2], 2)])
+def test_sparse_invalid_initial_solution(start, budget):
+    with pytest.raises(ValueError, match="initial_solution"):
+        solve_sparse([0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
+                     [0, 1], [1, 1], [1, 1], budget, initial_solution=start)
+
+
+def test_sparse_initial_solution_missing_edge():
+    with pytest.raises(ValueError, match="initial_solution"):
+        solve_sparse([0, 1, 2], [0, 1], [4., 4.],
+                     [0, 1], [1, 1], [1, 1], 2, initial_solution=[1, 0])
+
+
+@pytest.mark.parametrize("hint", [-1.0, float("nan"), float("inf")])
+def test_invalid_initial_multiplier(hint):
+    with pytest.raises(ValueError, match="initial_multiplier"):
+        solve_sparse([0, 2, 4], [0, 1, 0, 1], [4., 0., 0., 4.],
+                     [0, 1], [1, 1], [1, 1], 2, initial_multiplier=hint)
+
+
+@pytest.mark.parametrize("search", ["bisection", "secant"])
+def test_sparse_initial_multiplier(search):
+    r = solve_sparse([0, 2, 4, 6, 8], [0, 1, 0, 1, 2, 3, 2, 3],
+                     [10., 0., 0., 10., 10., 0., 0., 10.],
+                     [0, 1, 2, 3], [1]*4, [1]*4, 2,
+                     initial_multiplier=8.0, multiplier_search=search,
+                     recover_cycles=True)
+    assert r.objective == 20
+    assert r.migration == 2
+    assert r.initial_objective == 40
+    assert r.lower_bound <= 20+1e-8
