@@ -54,6 +54,25 @@ restricted solver's dual potentials and migration multiplier to expand
 the graph. The returned lower bound covers all supplied centers;
 `restricted_lower_bound` refers only to the last solved graph.
 The search may terminate before reaching the requested full-domain gap.
+For larger vector problems, optional solver controls can preserve
+incumbents and dual potentials between graph expansions and distribute
+the native work allowance across rounds:
+
+```python
+result = solve_vectors(
+    x, centers, initial, migration_costs, capacity, budget,
+    candidate_count=8, max_rounds=4, gap_target=0.005,
+    work_limit=12_000_000_000, transport_tolerance=0.05,
+    recover_cycles=True, multiplier_search="secant",
+    warm_rounds=True, warm_duals=True, staged_rounds=True,
+    workers=0,
+)
+```
+
+The tolerance is in original cost units; choose it for the scale of the
+input distances. Staged secant search also refines the multiplier at
+fixed destination potentials. `round_history` records the work and
+numerical bounds of each graph-expansion round.
 The distance scans take O(N K d) arithmetic per round and are not covered
 by the transportation work limit. Both vector functions accept `workers`:
 1 (default) is serial, 0 uses available CPU parallelism, and 2–256 select
@@ -117,11 +136,13 @@ defaults preserve exact integer-cost transportation and bisection. Negative fini
 
 The work limit counts native optimization operations, including interrupted
 solves, but not graph construction or cost updates. An interrupted solve
-restores the last completed feasible flow. Status and work counts are
+restores the last completed feasible flow, or, with `save_phases=True`,
+the latest completed feasible epsilon-scaling phase. Staged vector
+optimization enables phase retention automatically. Status and work counts are
 returned with the incumbent. Set `gap_target=0.005` to stop when the
 remaining numerical objective gap is at most 0.5% of the upper-bounded
-improvement relative to the initial assignment. The default is no gap-based
-early stopping. The achieved ratio is available as `result.normalized_gap`.
+improvement relative to the initial assignment. The sparse solver defaults to no gap-based early stopping;
+the vector solver defaults to a target of 0.005. The achieved ratio is available as `result.normalized_gap`.
 A work-limit or multiplier-limit status can indicate an unmet target.
 
 ## Development
