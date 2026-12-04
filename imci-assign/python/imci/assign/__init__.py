@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import operator
 import numpy as np
-from ._native import transport as _transport
+from ._native import TransportGraph
 
 __all__ = ["AssignmentResult", "solve_sparse"]
 
@@ -25,11 +25,12 @@ def _ints(value, name):
     return v.astype(np.int64, copy=True)
 
 def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
-                 budget, *, bisections=24, work_limit=100_000_000):
+                 budget, *, bisections=24, work_limit=100_000_000, warm_prices=True):
     """Minimize costs over CSR edges subject to exact occupancies and a budget.
 
     The initial assignment must be feasible and present in the graph. Bounds
     apply only to supplied edges. Floating-point bounds are numerical.
+    Set warm_prices=False to reuse flow but reset dual prices between solves.
     """
     ptr = _ints(indptr, "indptr")
     dst = _ints(indices, "indices")
@@ -66,20 +67,22 @@ def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
     if not np.isfinite([upper, lower]).all():
         raise ValueError("objective overflow")
     migration = 0
-    warm = old.copy()
+    graph = TransportGraph(ptr.tolist(), dst.tolist(), old.tolist(), k)
     solves = work = 0
     status = "multiplier_limit"
     def run(lam):
-        nonlocal best, upper, lower, migration, warm, solves, work
+        nonlocal best, upper, lower, migration, solves, work
         q = d + lam*r
         if not np.isfinite(q).all():
             raise ValueError("penalized cost overflow")
         scale = min(1e6, 9e11/max(1., float(np.max(np.abs(q)))))
         if work >= work_limit:
             raise RuntimeError("work limit")
-        z, v, used = _transport(ptr.tolist(), dst.tolist(),
-            np.rint(q*scale).astype(np.int64).tolist(), warm.tolist(), k, work_limit-work)
+        z, v, used = graph.solve(np.rint(q*scale).astype(np.int64).tolist(),
+                                 work_limit-work, warm_prices)
         work += used
+        if z is None:
+            raise RuntimeError("work limit")
         solves += 1
         z = np.asarray(z, dtype=np.int64)
         if not np.array_equal(np.bincount(z, minlength=k), cap):
@@ -89,7 +92,6 @@ def solve_sparse(indptr, indices, costs, initial, migration_costs, capacity,
             raise RuntimeError("native assignment invariant failed")
         obj = float(d[selected].sum())
         m = int(a[z != old].sum())
-        warm = z
         if m <= budget and obj < upper:
             best, upper, migration = z.copy(), obj, m
         prices = np.asarray(v)/scale

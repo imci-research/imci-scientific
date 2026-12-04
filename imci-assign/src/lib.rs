@@ -28,56 +28,21 @@ fn spend(work: &mut u64, limit: u64) -> Result<(), &'static str> {
     Ok(())
 }
 
-// Feasible-flow epsilon scaling. Costs are scaled by V+1, so a final
-// 1-optimal circulation has no negative integer-cost residual cycle.
-fn solve(
-    ptr: &[usize], dst: &[usize], cost: &[i64], initial: &[usize],
-    k: usize, limit: u64,
-) -> Result<(Vec<usize>, Vec<f64>, u64), &'static str> {
-    let n = initial.len();
-    let v = n.checked_add(k).ok_or("size overflow")?;
-    if n == 0 || k == 0 || v > i32::MAX as usize || limit == 0
-        || limit > 1_000_000_000_000 || ptr.len() != n+1
-        || ptr[0] != 0 || ptr[n] != dst.len() || dst.len() != cost.len()
-        || ptr.windows(2).any(|p| p[0] >= p[1])
-        || initial.iter().any(|&j| j >= k)
-        || cost.iter().any(|&c| !(-1_000_000_000_000..=1_000_000_000_000).contains(&c)) {
-        return Err("invalid graph or controls");
-    }
-    let scale = v as i128 + 1;
-    let mut g = vec![Vec::<Edge>::new(); v];
-    let mut eps = 1i128;
-    for i in 0..n {
-        let mut found = false;
-        let mut prev = None;
-        for e in ptr[i]..ptr[i+1] {
-            let j = dst[e];
-            if j >= k || prev.is_some_and(|p| p >= j) {
-                return Err("destinations must be sorted and unique");
-            }
-            prev = Some(j);
-            let used = i64::from(j == initial[i]);
-            found |= used == 1;
-            let c = i128::from(cost[e]) * scale;
-            let t = n+j;
-            let (f, r) = (g[i].len(), g[t].len());
-            g[i].push(Edge { to:t, rev:r, cap:1-used, cost:c });
-            g[t].push(Edge { to:i, rev:f, cap:used, cost:-c });
-            eps = eps.max(c.abs());
-        }
-        if !found { return Err("initial edge missing"); }
-    }
+// Feasible-flow epsilon scaling. Integer costs are multiplied by V+1.
+fn optimize(
+    g: &mut [Vec<Edge>], p: &mut [i128], n: usize,
+    mut eps: i128, work: &mut u64, limit: u64,
+) -> Result<Vec<usize>, &'static str> {
+    let v = g.len();
     let mut excess = vec![0i64; v];
-    let mut p = vec![0i128; v];
-    let mut work = 0u64;
     loop {
         eps = ((eps+3)/4).max(1);
         for u in 0..v {
             for ix in 0..g[u].len() {
-                spend(&mut work, limit)?;
+                spend(work, limit)?;
                 let e = g[u][ix];
-                if e.cap > 0 && reduced(e,u,&p) < 0 {
-                    push(&mut g,&mut excess,u,ix,e.cap);
+                if e.cap > 0 && reduced(e,u,p) < 0 {
+                    push(g,&mut excess,u,ix,e.cap);
                 }
             }
         }
@@ -85,13 +50,13 @@ fn solve(
         let mut cur = vec![0usize; v];
         while let Some(u) = active.pop_front() {
             while excess[u] > 0 {
-                spend(&mut work,limit)?;
+                spend(work,limit)?;
                 if cur[u] == g[u].len() {
                     let mut best = None::<i128>;
                     for &e in &g[u] {
-                        spend(&mut work,limit)?;
+                        spend(work,limit)?;
                         if e.cap > 0 {
-                            let r = reduced(e,u,&p);
+                            let r = reduced(e,u,p);
                             best = Some(best.map_or(r, |b| b.min(r)));
                         }
                     }
@@ -106,10 +71,10 @@ fn solve(
                     continue;
                 }
                 let e = g[u][cur[u]];
-                if e.cap > 0 && reduced(e,u,&p) < 0 {
+                if e.cap > 0 && reduced(e,u,p) < 0 {
                     let before = excess[e.to];
                     let f = excess[u].min(e.cap);
-                    push(&mut g,&mut excess,u,cur[u],f);
+                    push(g,&mut excess,u,cur[u],f);
                     if before <= 0 && excess[e.to] > 0 { active.push_back(e.to); }
                 } else { cur[u] += 1; }
             }
@@ -124,8 +89,130 @@ fn solve(
         if chosen.next().is_some() { return Err("multiple assignments"); }
         labels.push(e.to-n);
     }
-    let prices = (0..k).map(|j| (p[n+j]-p[n]) as f64 / scale as f64).collect();
-    Ok((labels, prices, work))
+    Ok(labels)
+}
+
+#[pyclass]
+struct TransportGraph {
+    g: Vec<Vec<Edge>>,
+    p: Vec<i128>,
+    labels: Vec<usize>,
+    n: usize,
+    k: usize,
+    edges: usize,
+}
+
+impl TransportGraph {
+    fn build(ptr: &[usize], dst: &[usize], initial: &[usize], k: usize)
+        -> Result<Self, &'static str> {
+        let n = initial.len();
+        let v = n.checked_add(k).ok_or("size overflow")?;
+        if n == 0 || k == 0 || v > i32::MAX as usize || ptr.len() != n+1
+            || ptr[0] != 0 || ptr[n] != dst.len()
+            || ptr.windows(2).any(|p| p[0] >= p[1])
+            || initial.iter().any(|&j| j >= k) {
+            return Err("invalid graph");
+        }
+        let mut g = vec![Vec::<Edge>::new(); v];
+        for i in 0..n {
+            let mut found = false;
+            let mut prev = None;
+            for e in ptr[i]..ptr[i+1] {
+                let j = dst[e];
+                if j >= k || prev.is_some_and(|p| p >= j) {
+                    return Err("destinations must be sorted and unique");
+                }
+                prev = Some(j);
+                let used = i64::from(j == initial[i]);
+                found |= used == 1;
+                let t = n+j;
+                let (f, r) = (g[i].len(), g[t].len());
+                g[i].push(Edge { to:t, rev:r, cap:1-used, cost:0 });
+                g[t].push(Edge { to:i, rev:f, cap:used, cost:0 });
+            }
+            if !found { return Err("initial edge missing"); }
+        }
+        Ok(Self { g, p:vec![0;v], labels:initial.to_vec(), n, k, edges:dst.len() })
+    }
+
+    fn restore(&mut self) {
+        for i in 0..self.n {
+            for ix in 0..self.g[i].len() {
+                let e = self.g[i][ix];
+                let used = i64::from(e.to-self.n == self.labels[i]);
+                self.g[i][ix].cap = 1-used;
+                self.g[e.to][e.rev].cap = used;
+            }
+        }
+        self.p.fill(0);
+    }
+
+    fn run(&mut self, cost: &[i64], limit: u64, warm_prices: bool)
+        -> Result<(Option<Vec<usize>>, Vec<f64>, u64), &'static str> {
+        if limit == 0 || limit > 1_000_000_000_000 || cost.len() != self.edges
+            || cost.iter().any(|&c| !(-1_000_000_000_000..=1_000_000_000_000).contains(&c)) {
+            return Err("invalid costs or controls");
+        }
+        let scale = self.g.len() as i128 + 1;
+        if !warm_prices {
+            self.p.fill(0);
+        } else {
+            // Center prices before reusing them; differences are unchanged.
+            let origin = self.p[self.n];
+            for x in &mut self.p { *x -= origin; }
+            if self.p.iter().any(|x| x.unsigned_abs() > (1u128 << 109)) {
+                self.p.fill(0);
+            }
+        }
+        let mut pos = 0;
+        let mut eps = 1i128;
+        for i in 0..self.n {
+            for ix in 0..self.g[i].len() {
+                let e = self.g[i][ix];
+                let c = i128::from(cost[pos]) * scale;
+                pos += 1;
+                self.g[i][ix].cost = c;
+                self.g[e.to][e.rev].cost = -c;
+                let r = c + self.p[i] - self.p[e.to];
+                let residual = if e.cap > 0 { r } else { -r };
+                eps = eps.max(-residual);
+            }
+        }
+        let mut work = 0;
+        match optimize(&mut self.g, &mut self.p, self.n, eps, &mut work, limit) {
+            Ok(z) => {
+                self.labels.clone_from(&z);
+                let prices = (0..self.k)
+                    .map(|j| (self.p[self.n+j]-self.p[self.n]) as f64 / scale as f64)
+                    .collect();
+                Ok((Some(z), prices, work))
+            }
+            Err(e) => {
+                // A failed solve may have an infeasible residual flow. Restore
+                // the last completed feasible assignment before allowing reuse.
+                self.restore();
+                if e == "work limit" { Ok((None, Vec::new(), work)) } else { Err(e) }
+            }
+        }
+    }
+}
+
+fn error(e: &'static str) -> PyErr {
+    if e == "work limit" { PyRuntimeError::new_err(e) } else { PyValueError::new_err(e) }
+}
+
+#[pymethods]
+impl TransportGraph {
+    #[new]
+    fn new(ptr: Vec<usize>, dst: Vec<usize>, initial: Vec<usize>, k: usize) -> PyResult<Self> {
+        Self::build(&ptr, &dst, &initial, k).map_err(error)
+    }
+
+    #[pyo3(signature = (cost, work_limit, warm_prices=true))]
+    fn solve(&mut self, py: Python<'_>, cost: Vec<i64>, work_limit: u64, warm_prices: bool)
+        -> PyResult<(Option<Vec<usize>>, Vec<f64>, u64)> {
+        py.allow_threads(move || self.run(&cost, work_limit, warm_prices)).map_err(error)
+    }
 }
 
 #[pyfunction]
@@ -133,12 +220,16 @@ fn transport(
     py: Python<'_>, ptr: Vec<usize>, dst: Vec<usize>, cost: Vec<i64>,
     initial: Vec<usize>, k: usize, work_limit: u64,
 ) -> PyResult<(Vec<usize>, Vec<f64>, u64)> {
-    py.allow_threads(move || solve(&ptr,&dst,&cost,&initial,k,work_limit))
-        .map_err(|e| if e == "work limit" { PyRuntimeError::new_err(e) } else { PyValueError::new_err(e) })
+    py.allow_threads(move || {
+        let mut graph = TransportGraph::build(&ptr, &dst, &initial, k)?;
+        let (z, prices, work) = graph.run(&cost, work_limit, false)?;
+        Ok((z.ok_or("work limit")?, prices, work))
+    }).map_err(error)
 }
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<TransportGraph>()?;
     m.add_function(wrap_pyfunction!(transport,m)?)?;
     Ok(())
 }

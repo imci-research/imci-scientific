@@ -20,12 +20,14 @@ the supplied graph. It does not claim exact budget-constrained optimality.
 Negative finite assignment costs are permitted. Native penalized costs are
 rounded; bounds are recomputed from original floating-point costs. Bounds
 are not interval certificates. The work limit counts native optimization
-operations, not seconds; interrupted native work is not included in the
-reported completed-work count.
+operations, not seconds; interrupted native optimization work is included.
+Graph construction and cost updates are not counted.
 
 The native solver uses epsilon-scaling push-relabel on a bipartite residual
 network. There are no replicated capacity slots. Current Python-to-Rust
-transfer uses vectors; persistent graph storage, warm-start prices, vector
+transfer uses vectors; graph topology and the last feasible flow persist
+across multiplier solves. Price warm starts are optional (warm_prices=False
+resets prices). Interrupted solves restore the last feasible flow. Vector
 pricing, variable occupancy bounds and CUDA are not implemented.
 
 Development: CPython 3.10–3.13, Rust, NumPy, maturin and pytest.
@@ -39,3 +41,5 @@ python -m pytest -q
 
 License: But Not Amazon License 1.0. See LICENSE. Release dependency locking
 and third-party notices must be completed before distribution.
+
+Run the synthetic scaling benchmark with `python benchmarks/scale.py`.

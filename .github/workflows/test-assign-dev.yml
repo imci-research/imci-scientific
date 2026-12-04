@@ -25,3 +25,9 @@ jobs:
           source .venv/bin/activate
           maturin develop --release
           python -m pytest -q
+          python benchmarks/scale.py --output benchmark.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assign-dev-benchmark
+          path: imci-assign/benchmark.csv
+          if-no-files-found: error

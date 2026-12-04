@@ -50,3 +50,55 @@ def test_invalid():
 def test_sparse_zero_capacity():
     r = solve_sparse([0,1,2],[0,1],[-1.,2.],[0,1],[1,1],[1,1,0],0)
     assert r.objective == r.lower_bound == 1
+
+@pytest.mark.parametrize("seed", range(12))
+def test_persistent_transport(seed):
+    from imci.assign._native import TransportGraph
+    d,a,old,ptr,dst = instance(seed)
+    graph = TransportGraph(ptr.tolist(), dst.tolist(), old.tolist(), 3)
+    feasible = list(set(itertools.permutations(old)))
+    rng = np.random.default_rng(seed)
+    for step in range(6):
+        cost = (d + rng.integers(-100,101,d.shape)).astype(np.int64)
+        z,prices,work = graph.solve(cost.ravel().tolist(),10000000,step % 2 == 0)
+        opt = min(cost[np.arange(len(old)),p].sum() for p in feasible)
+        assert np.array_equal(np.bincount(z,minlength=3), [2,2,2])
+        assert cost[np.arange(len(old)),z].sum() == opt
+        price = np.asarray(prices)
+        assert (cost-price).min(axis=1).sum()+2*price.sum() <= opt+1e-7
+
+def test_persistent_recovery():
+    from imci.assign._native import TransportGraph
+    d,a,old,ptr,dst = instance(17)
+    graph = TransportGraph(ptr.tolist(),dst.tolist(),old.tolist(),3)
+    z,_,work = graph.solve(d.ravel().tolist(),7)
+    assert z is None and work == 7
+    z,_,_ = graph.solve(d.ravel().tolist(),10000000)
+    feasible = list(set(itertools.permutations(old)))
+    assert np.array_equal(np.bincount(z,minlength=3), [2,2,2])
+    assert d[np.arange(len(old)),z].sum() == min(d[np.arange(len(old)),p].sum() for p in feasible)
+
+def test_budget_work_accounting():
+    d,a,old,ptr,dst = instance(3)
+    r = solve_sparse(ptr,dst,d.ravel(),old,a,[2,2,2],5,work_limit=1)
+    assert r.work == 1 and r.status == "work_limit"
+
+@pytest.mark.parametrize("seed", range(10))
+def test_sparse_budget_reference(seed):
+    rng = np.random.default_rng(seed)
+    n,k=9,3
+    old=np.repeat(np.arange(k),3)
+    d=rng.integers(-20,40,(n,k))
+    a=rng.integers(0,7,n)
+    mask=rng.random((n,k))<0.45
+    mask[np.arange(n),old]=True
+    ptr=np.r_[0,np.cumsum(mask.sum(axis=1))]
+    dst=np.nonzero(mask)[1]
+    feasible=[p for p in set(itertools.permutations(old)) if
+              mask[np.arange(n),p].all() and a[np.asarray(p)!=old].sum()<=10]
+    opt=min(d[np.arange(n),p].sum() for p in feasible)
+    r=solve_sparse(ptr,dst,d[mask],old,a,[3,3,3],10)
+    assert mask[np.arange(n),r.labels].all()
+    assert np.array_equal(np.bincount(r.labels,minlength=k),[3,3,3])
+    assert r.migration == a[r.labels!=old].sum() <= 10
+    assert r.lower_bound <= opt + 1e-7 <= r.objective + 1e-7
