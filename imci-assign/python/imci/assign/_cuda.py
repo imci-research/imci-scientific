@@ -95,8 +95,8 @@ class CudaVectorCosts:
             raise ValueError("device must be nonnegative and tile_pairs between k and 2**27")
         if not np.isfinite(x).all() or not np.isfinite(centers).all():
             raise ValueError("invalid vector inputs")
-        if precision not in ("fp64", "mixed"):
-            raise ValueError("precision must be 'fp64' or 'mixed'")
+        if precision not in ("fp64", "mixed", "fused"):
+            raise ValueError("precision must be 'fp64', 'mixed' or 'fused'")
         self.precision = precision
         self.cp = cp
         self.device = device
@@ -113,7 +113,8 @@ class CudaVectorCosts:
 
             self.screen = None
             self.refine = None
-            if precision == "mixed" and dim <= 4096:
+            self.fused = None
+            if precision in ("mixed", "fused") and dim <= 4096:
                 # The screening error model assumes normal FP32 arithmetic,
                 # with a separate absolute allowance for underflow.
                 maximum = max(float(np.max(np.abs(x))), float(np.max(np.abs(centers))))
@@ -128,6 +129,11 @@ class CudaVectorCosts:
                     self.refine = cp.RawKernel(
                         _SOURCE, "refine_distances", options=("--fmad=false",),
                     )
+                    if precision == "fused":
+                        from ._fused import SOURCE
+                        self.fused = cp.RawKernel(
+                            SOURCE, "fused_select", options=("--fmad=false", "--ftz=false"),
+                        )
 
     def _fp64_tile(self, first, last, width, p, multiplier):
         cp = self.cp
@@ -236,6 +242,37 @@ class CudaVectorCosts:
             exact[starts],
         )
 
+
+    def _fused_tile(self, first, last, width, p, multiplier):
+        cp = self.cp
+        if self.fused is None or width > 16 or self.k > 4096 or width*4 >= self.k:
+            return self._mixed_tile(first, last, width, p, multiplier)
+        rows = last-first
+        pairs = rows*self.k
+        raw = cp.empty((rows, self.k), dtype=cp.float32)
+        self.screen(
+            ((pairs+3)//4,), (128,),
+            (self.x32, self.centers32, np.int64(first), np.int64(rows),
+             np.int64(self.k), np.int64(self.dim), raw),
+        )
+        indices = cp.empty((rows, width+1), dtype=cp.int64)
+        costs = cp.empty((rows, width+1), dtype=cp.float64)
+        minima = cp.empty(rows, dtype=cp.float64)
+        status = cp.empty(rows, dtype=cp.int32)
+        potential_max = cp.abs(p).max()
+        self.fused(
+            (rows,), (256,),
+            (raw, self.x, self.centers, self.old, self.weights, p,
+             self.x_error, self.center_error, potential_max,
+             np.int64(first), np.int64(self.k), np.int64(self.dim),
+             np.int32(width), np.float64(multiplier),
+             indices, costs, minima, status),
+            shared_mem=self.k*8,
+        )
+        if bool(status.any()):
+            return self._mixed_tile(first, last, width, p, multiplier)
+        return cp.asnumpy(indices), cp.asnumpy(costs), cp.asnumpy(minima)
+
     def scan(self, width, potential, multiplier, workers=1):
         cp = self.cp
         width = operator.index(width)
@@ -259,7 +296,8 @@ class CudaVectorCosts:
             for first in range(0, self.n, self.tile_rows):
                 last = min(self.n, first+self.tile_rows)
                 rows = last-first
-                tile = self._mixed_tile if self.precision == "mixed" else self._fp64_tile
+                tile = {"fp64": self._fp64_tile, "mixed": self._mixed_tile,
+                        "fused": self._fused_tile}[self.precision]
                 all_indices, all_costs, minima[first:last] = tile(
                     first, last, width, p, multiplier,
                 )
